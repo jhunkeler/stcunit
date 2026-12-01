@@ -19,7 +19,7 @@
 
 #define TEST_LIB_VERSION_MAJOR "1"
 #define TEST_LIB_VERSION_MINOR "1"
-#define TEST_LIB_VERSION_PATCH "0"
+#define TEST_LIB_VERSION_PATCH "2"
 #define TEST_LIB_VERSION TEST_LIB_VERSION_MAJOR "." TEST_LIB_VERSION_MINOR "." TEST_LIB_VERSION_PATCH
 
 static inline void TEST_SHOW_LIB_INFO(void) {
@@ -269,7 +269,9 @@ static inline void TEST_SUITE_MAKE_LOG_DIR(void) {
     int main(int argc, char *argv[]) { \
         (void) argc; \
         (void) argv; \
-        TEST_SHOW_LIB_INFO(); \
+        if (TEST_VERBOSE()) { \
+            TEST_SHOW_LIB_INFO(); \
+        } \
         TEST_SUITE_NAME = TEST_SUITE_SAFE_NAME(NAME); \
         TEST_SUITE_MAKE_WORKSPACE_DIR(); \
         snprintf(TEST_SUITE_LOG_DIR, sizeof(TEST_SUITE_LOG_DIR), "%.*s/%.*s", \
