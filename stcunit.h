@@ -214,7 +214,7 @@ static inline void TEST_SHOW_EXE_INFO(void) {
         TEST_TERM_COLOR_RESET); \
 }
 
-static inline void TEST_SUITE_MAKE_WORKSPACE_DIR(void) {
+static inline void TEST_SUITE_ENTER_WORKSPACE_DIR(const char *suite_name) {
     const char *tmp = getenv("STCUNIT_WORKSPACE_DIR");
     if (tmp) {
         snprintf(TEST_SUITE_WORKSPACE_DIR, sizeof(TEST_SUITE_WORKSPACE_DIR), "%s", tmp);
@@ -227,9 +227,20 @@ static inline void TEST_SUITE_MAKE_WORKSPACE_DIR(void) {
         fprintf(stdout, "unable to create workspace directory: %s (%s)\n", TEST_SUITE_WORKSPACE_DIR, strerror(errno));
         exit(EXIT_FAILURE);
     }
+
+    snprintf(TEST_SUITE_WORKSPACE_DIR + strlen(TEST_SUITE_WORKSPACE_DIR), sizeof(TEST_SUITE_WORKSPACE_DIR) - strlen(TEST_SUITE_WORKSPACE_DIR), "/%s", suite_name);
+    if (mkdir(TEST_SUITE_WORKSPACE_DIR, 0700) < 0 && errno != EEXIST) {
+        fprintf(stdout, "unable to create workspace directory: %s (%s)\n", TEST_SUITE_WORKSPACE_DIR, strerror(errno));
+        exit(EXIT_FAILURE);
+    }
+    if (chdir(TEST_SUITE_WORKSPACE_DIR) < 0 && errno != EEXIST) {
+        fprintf(stderr, "unable to enter workspace directory: %s (%s)\n", TEST_SUITE_WORKSPACE_DIR, strerror(errno));
+        exit(EXIT_FAILURE);
+    }
 }
 
 static inline void TEST_SUITE_MAKE_LOG_DIR(void) {
+    snprintf(TEST_SUITE_LOG_DIR, sizeof(TEST_SUITE_LOG_DIR), "%s", TEST_SUITE_WORKSPACE_DIR);
     const size_t len = strlen(TEST_SUITE_LOG_DIR);
     if (!len) {
         fprintf(stdout, "TEST_SUITE_LOG_DIR is empty\n");
@@ -273,10 +284,7 @@ static inline void TEST_SUITE_MAKE_LOG_DIR(void) {
             TEST_SHOW_LIB_INFO(); \
         } \
         TEST_SUITE_NAME = TEST_SUITE_SAFE_NAME(NAME); \
-        TEST_SUITE_MAKE_WORKSPACE_DIR(); \
-        snprintf(TEST_SUITE_LOG_DIR, sizeof(TEST_SUITE_LOG_DIR), "%.*s/%.*s", \
-            (int) ((sizeof(TEST_SUITE_LOG_DIR) - 2) / 2), TEST_SUITE_WORKSPACE_DIR, \
-            (int) ((sizeof(TEST_SUITE_LOG_DIR) - 2) / 2), TEST_SUITE_NAME); \
+        TEST_SUITE_ENTER_WORKSPACE_DIR(TEST_SUITE_NAME); \
         TEST_SUITE_MAKE_LOG_DIR(); \
         int TEST_LOCAL_STATS[TEST_STATS_ARRAY_MAX] = {0}; \
         TEST_MSG(stdout, NULL, TEST_TERM_COLOR_BRIGHT_BLUE "SUITE", "%s%s...%s", TEST_TERM_COLOR_BRIGHT_WHITE, \
@@ -296,21 +304,9 @@ static inline void TEST_SUITE_MAKE_LOG_DIR(void) {
 
 #define TEST_SUITE_RUN(TESTFUNC_ARRAY) \
     TEST_DISABLE_BUFFERING(); \
-    char TEST_SUITE_WORKSPACE_DIR_LOCAL[4096] = {0}; \
     const size_t TEST_LOCAL_TESTFUNC_COUNT = sizeof((TESTFUNC_ARRAY)) / sizeof((TESTFUNC_ARRAY)[0]); \
     for (size_t i = 0; i < TEST_LOCAL_TESTFUNC_COUNT; i++) { \
-        snprintf(TEST_SUITE_WORKSPACE_DIR_LOCAL, sizeof(TEST_SUITE_WORKSPACE_DIR_LOCAL), "%.*s/%.*s", \
-            (int) ((sizeof(TEST_SUITE_WORKSPACE_DIR_LOCAL) - 2) / 2), TEST_SUITE_WORKSPACE_DIR, \
-            (int) ((sizeof(TEST_SUITE_WORKSPACE_DIR_LOCAL) - 2) / 2) - (int) strlen(TEST_SUITE_NAME), TEST_SUITE_NAME); \
-        if (mkdir(TEST_SUITE_WORKSPACE_DIR_LOCAL, 0700) < 0 && errno != EEXIST) { \
-            fprintf(stderr, "%s: unable to create local workspace directory (%s)\n", TEST_SUITE_WORKSPACE_DIR_LOCAL, strerror(errno)); \
-            exit(EXIT_FAILURE); \
-        } \
         char *cwd = getcwd(NULL, 0); \
-        if (chdir(TEST_SUITE_WORKSPACE_DIR_LOCAL) < 0) { \
-            fprintf(stderr, "%s: unable to enter local workspace directory (%s)\n", TEST_SUITE_WORKSPACE_DIR_LOCAL, strerror(errno));\
-            exit(EXIT_FAILURE); \
-        } \
         const unit_test TEST_LOCAL_TESTFUNC = (TESTFUNC_ARRAY)[i]; \
         const int TEST_LOCAL_RESULT = TEST_LOCAL_TESTFUNC(); \
         if (chdir(cwd) < 0) { \
@@ -388,7 +384,7 @@ static inline void TEST_SUITE_MAKE_LOG_DIR(void) {
         snprintf(TEST_LOCAL_REDIRECT.unit_suite, sizeof(TEST_LOCAL_REDIRECT.unit_suite), "%s", TEST_SUITE_NAME); \
         snprintf(TEST_LOCAL_REDIRECT.unit_name, sizeof(TEST_LOCAL_REDIRECT.unit_name), "%s", __func__); \
         snprintf(TEST_LOCAL_WORKSPACE_DIR, sizeof(TEST_LOCAL_WORKSPACE_DIR), "%.*s/%.*s", \
-            (int) ((sizeof(TEST_LOCAL_WORKSPACE_DIR) - 2) / 2), TEST_SUITE_LOG_DIR, \
+            (int) ((sizeof(TEST_LOCAL_WORKSPACE_DIR) - 2) / 2), TEST_SUITE_WORKSPACE_DIR, \
             (int) ((sizeof(TEST_LOCAL_WORKSPACE_DIR) - 2) / 2), TEST_LOCAL_REDIRECT.unit_name); \
         if (mkdir(TEST_LOCAL_WORKSPACE_DIR, 0700) < 0 && errno != EEXIST) { \
             fprintf(stderr, "%s: unable to create local unit test workspace directory (%s)\n", TEST_LOCAL_WORKSPACE_DIR, strerror(errno)); \
