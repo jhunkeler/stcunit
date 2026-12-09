@@ -31,8 +31,10 @@ if(WITH_COVERAGE)
 endif()
 
 add_executable(stcunit_showcase stcunit.h showcase.c)
+target_compile_options(stcunit_showcase PRIVATE -fstack-protector-all)
+
 if (WITH_FORTIFY_SOURCE)
-    target_compile_options(stcunit_showcase PRIVATE -g -O3 -fstack-protector-all)
+    target_compile_options(stcunit_showcase PRIVATE -g -O3)
     target_compile_definitions(stcunit_showcase PRIVATE _FORTIFY_SOURCE=${WITH_FORTIFY_SOURCE_LEVEL})
 endif()
 
