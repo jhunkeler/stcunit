@@ -31,8 +31,7 @@ jobs:
           cd build
           cmake .. -DCMAKE_BUILD_TYPE=Debug \
               -DWITH_COVERAGE=YES \
-              -DWITH_FORTIFY_SOURCE=YES \
-              -DWITH_FORTIFY_SOURCE_LEVEL=3 \
+              -DWITH_FORTIFY_SOURCE=NO \
               -DWITH_ASAN=YES
           make
 
@@ -48,6 +47,42 @@ jobs:
         run: |
           set +e
           export STCUNIT_VERBOSE=1
+          ./build/stcunit_showcase_coverage
+          if (( $? > 1 )); then
+              false
+          fi
+
+      - name: Build (BT_EXECINFO)
+        run: |
+          cd build
+          cmake .. -DCMAKE_C_FLAGS="-DSTCUNIT_USE_BT_EXECINFO" \
+              -DWITH_COVERAGE=YES \
+              -DWITH_FORTIFY_SOURCE_LEVEL=0
+          make
+
+      - name: Run (coverage - BT_EXECINFO)
+        run: |
+          set +e
+          export STCUNIT_VERBOSE=1
+          export STCUNIT_BACKTRACE=1
+          ./build/stcunit_showcase_coverage
+          if (( $? > 1 )); then
+              false
+          fi
+
+      - name: Build (BT_LIBBACKTRACE)
+        run: |
+          cd build
+          cmake .. -DCMAKE_C_FLAGS="-DSTCUNIT_USE_BT_LIBBACKTRACE" \
+              -DCMAKE_EXE_LINKER_FLAGS="-lbacktrace" \
+              -DWITH_COVERAGE=YES
+          make
+
+      - name: Run (coverage - BT_LIBBACKTRACE)
+        run: |
+          set +e
+          export STCUNIT_VERBOSE=1
+          export STCUNIT_BACKTRACE=1
           ./build/stcunit_showcase_coverage
           if (( $? > 1 )); then
               false
