@@ -279,7 +279,6 @@ struct stcunit_stopwatch {
         STCUNIT__TEST_SUITE_FIXTURES[STCUNIT__FIXTURE_FUNC_TEARDOWN] = (func); \
     } while (0)
 
-// TODO
 #define TEST_SUITE_FIXTURE_RUN(FIXTURE, REDIRECT) \
     do { \
         if (STCUNIT__TEST_SUITE_FIXTURES[FIXTURE]) { \
