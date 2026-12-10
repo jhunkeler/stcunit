@@ -21,26 +21,32 @@ jobs:
         with:
           python-version: '3.14'
 
+      - name: Install libbacktrace
+        run: |
+          sudo apt update
+          sudo apt install -y libbacktrace-dev
+
       - name: Install gcovr
-        run:
+        run: |
           python3 -m pip install gcovr
 
       - name: Build showcase
         run: |
           mkdir -p build
           cd build
-          cmake .. -DCMAKE_BUILD_TYPE=Debug \
+          cmake .. \
+              -DCMAKE_BUILD_TYPE=Debug \
               -DWITH_COVERAGE=YES \
-              -DWITH_FORTIFY_SOURCE=YES \
-              -DWITH_FORTIFY_SOURCE_LEVEL=3 \
+              -DWITH_FORTIFY_SOURCE=NO \
               -DWITH_ASAN=YES
-          make
+          make VERBOSE=1
 
       - name: Run showcase
         run: |
           set +e
           ./build/stcunit_showcase
-          if (( $? > 1 )); then
+          retval=$?
+          if (( retval > 1 )); then
               false
           fi
 
@@ -49,13 +55,67 @@ jobs:
           set +e
           export STCUNIT_VERBOSE=1
           ./build/stcunit_showcase_coverage
-          if (( $? > 1 )); then
+          retval=$?
+          gcovr --json cov_base.json
+          if (( retval > 1 )); then
+              false
+          fi
+
+      - name: Build (BT_EXECINFO)
+        run: |
+          cd build
+          cmake .. \
+              -DCMAKE_BUILD_TYPE=Debug \
+              -DWITH_COVERAGE=YES \
+              -DWITH_BT_EXECINFO=YES \
+              -DWITH_BT_LIBBACKTRACE=NO \
+              -DWITH_FORTIFY_SOURCE=NO \
+              -DWITH_FORTIFY_SOURCE_LEVEL=0
+          make VERBOSE=1
+
+      - name: Run (coverage - BT_EXECINFO)
+        run: |
+          set +e
+          export STCUNIT_VERBOSE=1
+          export STCUNIT_BACKTRACE=1
+          ./build/stcunit_showcase_coverage
+          retval=$?
+          gcovr --json cov_execinfo.json
+          if (( retval > 1 )); then
+              false
+          fi
+
+      - name: Build (BT_LIBBACKTRACE)
+        run: |
+          cd build
+          cmake .. \
+              -DCMAKE_BUILD_TYPE=Debug \
+              -DWITH_COVERAGE=YES \
+              -DWITH_BT_EXECINFO=NO \
+              -DWITH_BT_LIBBACKTRACE=YES \
+              -DWITH_FORTIFY_SOURCE=NO \
+              -DWITH_COVERAGE=YES
+          make VERBOSE=1
+
+      - name: Run (coverage - BT_LIBBACKTRACE)
+        run: |
+          set +e
+          export STCUNIT_VERBOSE=1
+          export STCUNIT_BACKTRACE=1
+          ./build/stcunit_showcase_coverage
+          retval=$?
+          gcovr --json cov_libbacktrace.json
+          if (( retval > 1 )); then
               false
           fi
 
       - name: Generate coverage report
         run: |
-          gcovr -r . --exclude build \
+          gcovr \
+              --add-tracefile cov_base.json \
+              --add-tracefile cov_execinfo.json \
+              --add-tracefile cov_libbacktrace.json \
+              --merge-mode-functions=separate \
               --cobertura coverage.xml \
               --cobertura-pretty \
               --html-single-page \
@@ -72,4 +132,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: coverage.html
+          archive: false
+
+      - name: Upload coverage XML result
+        uses: actions/upload-artifact@v7
+        with:
+          path: coverage.xml
           archive: false

@@ -14,25 +14,36 @@ set(CACHE{WITH_FORTIFY_SOURCE_LEVEL}
         CACHE
         VALUE 3
 )
+option(WITH_ASAN "Enable Address Sanitizer" OFF)
+option(WITH_BT_EXECINFO "Use libc backtrace" OFF)
+option(WITH_BT_LIBBACKTRACE "Use libbacktrace" OFF)
 
-option(WITH_ASAN "Enable Address Sanitizer")
-
-add_compile_options(-Wall -Wextra -pedantic -fvisibility=hidden)
+add_compile_options(-Wall -Wextra -pedantic)
 
 if(ALWAYS_VERBOSE)
     add_compile_definitions(STCUNIT_DEBUG=1)
 endif()
 
+if(WITH_BT_EXECINFO)
+    add_compile_definitions(STCUNIT__USE_BT_EXECINFO)
+endif()
+
+if(WITH_BT_LIBBACKTRACE)
+    add_compile_definitions(STCUNIT__USE_BT_LIBBACKTRACE)
+    link_libraries(backtrace)
+endif()
+
 if(WITH_COVERAGE)
-    set(CMAKE_C_FLAGS "")
     add_executable(stcunit_showcase_coverage stcunit.h showcase.c)
     target_compile_options(stcunit_showcase_coverage PRIVATE -g -O0 --coverage -U_FORTIFY_SOURCE)
     target_link_options(stcunit_showcase_coverage PRIVATE --coverage)
 endif()
 
 add_executable(stcunit_showcase stcunit.h showcase.c)
+target_compile_options(stcunit_showcase PRIVATE -fstack-protector-all)
+
 if (WITH_FORTIFY_SOURCE)
-    target_compile_options(stcunit_showcase PRIVATE -g -O3 -fstack-protector-all)
+    target_compile_options(stcunit_showcase PRIVATE -g -O3)
     target_compile_definitions(stcunit_showcase PRIVATE _FORTIFY_SOURCE=${WITH_FORTIFY_SOURCE_LEVEL})
 endif()
 

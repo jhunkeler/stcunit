@@ -6,6 +6,19 @@
 #ifndef STCUNIT_H
 #define STCUNIT_H
 
+#define STCUNIT__USE_BT 0
+#if defined(STCUNIT__USE_BT_EXECINFO)
+#undef STCUNIT__USE_BT
+#define STCUNIT__USE_BT 1
+#include <execinfo.h>
+#endif
+#if defined(STCUNIT__USE_BT_LIBBACKTRACE)
+#undef STCUNIT__USE_BT
+#define STCUNIT__USE_BT 1
+#include <backtrace.h>
+#endif
+#include <math.h>
+#include <time.h>
 #include <fcntl.h>
 #include <ctype.h>
 #include <errno.h>
@@ -17,286 +30,224 @@
 #include <unistd.h>
 #include <sys/stat.h>
 
-#define TEST_LIB_VERSION_MAJOR "1"
-#define TEST_LIB_VERSION_MINOR "1"
-#define TEST_LIB_VERSION_PATCH "3"
-#define TEST_LIB_VERSION TEST_LIB_VERSION_MAJOR "." TEST_LIB_VERSION_MINOR "." TEST_LIB_VERSION_PATCH
+/**
+ * Defines
+ */
+#define STCUNIT__INTERNAL_VERSION_MAJOR "2"
+#define STCUNIT__INTERNAL_VERSION_MINOR "0"
+#define STCUNIT__INTERNAL_VERSION_PATCH "0"
+#define STCUNIT__INTERNAL_VERSION \
+    STCUNIT__INTERNAL_VERSION_MAJOR "." \
+    STCUNIT__INTERNAL_VERSION_MINOR "." \
+    STCUNIT__INTERNAL_VERSION_PATCH
+#define STCUNIT__INTERNAL_PATH_MAX 4096
+#define STCUNIT__INTERNAL_SYMBOL_PREFIX "stcunit__"
+#define STCUNIT__INTERNAL_SYMBOL_TEST_PREFIX "test__"
+#define STCUNIT__TEST_SUITE_NAME_MAX 255
+#define STCUNIT__TEST_FILE_ARRAY_CHUNK 1024
 
-static inline void TEST_SHOW_LIB_INFO(void) {
-    printf("STCUNIT v%s\n", TEST_LIB_VERSION);
-    printf("Copyright (C) 2026 Association of Universities for Research in Astronomy (AURA)\n");
-    printf("\n");
-}
+// Terminal colors
+#define STCUNIT__TERM_COLOR_RESET "\033[0m"
+#define STCUNIT__TERM_COLOR_BLACK "\033[30m"
+#define STCUNIT__TERM_COLOR_RED "\033[31m"
+#define STCUNIT__TERM_COLOR_GREEN "\033[32m"
+#define STCUNIT__TERM_COLOR_YELLOW "\033[33m"
+#define STCUNIT__TERM_COLOR_BLUE "\033[34m"
+#define STCUNIT__TERM_COLOR_MAGENTA "\033[35m"
+#define STCUNIT__TERM_COLOR_CYAN "\033[36m"
+#define STCUNIT__TERM_COLOR_WHITE "\033[37m"
+#define STCUNIT__TERM_COLOR_BOLD "\033[1m"
+#define STCUNIT__TERM_COLOR_BRIGHT_BLACK "\033[90m"
+#define STCUNIT__TERM_COLOR_BRIGHT_RED "\033[91m"
+#define STCUNIT__TERM_COLOR_BRIGHT_GREEN "\033[92m"
+#define STCUNIT__TERM_COLOR_BRIGHT_YELLOW "\033[93m"
+#define STCUNIT__TERM_COLOR_BRIGHT_BLUE "\033[94m"
+#define STCUNIT__TERM_COLOR_BRIGHT_MAGENTA "\033[95m"
+#define STCUNIT__TERM_COLOR_BRIGHT_CYAN "\033[96m"
+#define STCUNIT__TERM_COLOR_BRIGHT_WHITE "\033[97m"
+#define STCUNIT__TERM_COLOR_BG_BLACK "\033[40m"
+#define STCUNIT__TERM_COLOR_BG_RED "\033[41m"
+#define STCUNIT__TERM_COLOR_BG_GREEN "\033[42m"
+#define STCUNIT__TERM_COLOR_BG_YELLOW "\033[43m"
+#define STCUNIT__TERM_COLOR_BG_BLUE "\033[44m"
+#define STCUNIT__TERM_COLOR_BG_MAGENTA "\033[45m"
+#define STCUNIT__TERM_COLOR_BG_CYAN "\033[46m"
+#define STCUNIT__TERM_COLOR_BG_WHITE "\033[47m"
+
+// ANSI Control Sequence Introducer (CSI)
+#define STCUNIT__ANSI_CSI_ESC_1 0x1b // ESC
+#define STCUNIT__ANSI_CSI_ESC_2 0x5b // '['
+
+#define STCUNIT__ANSI_CSI_PARAM_LOW 0x30 // '0'
+#define STCUNIT__ANSI_CSI_PARAM_HIGH 0x3f // '?'
+
+#define STCUNIT__ANSI_CSI_INTR_LOW 0x20 // ' '
+#define STCUNIT__ANSI_CSI_INTR_HIGH 0x2F // '/'
+
+#define STCUNIT__ANSI_CSI_FINAL_LOW 0x40 // '@'
+#define STCUNIT__ANSI_CSI_FINAL_HIGH 0x7e // '~'
 
 /**
- * Terminal colors
+ * Globals
  */
-#define TEST_TERM_COLOR_RESET "\033[0m"
-#define TEST_TERM_COLOR_BLACK "\033[30m"
-#define TEST_TERM_COLOR_RED "\033[31m"
-#define TEST_TERM_COLOR_GREEN "\033[32m"
-#define TEST_TERM_COLOR_YELLOW "\033[33m"
-#define TEST_TERM_COLOR_BLUE "\033[34m"
-#define TEST_TERM_COLOR_MAGENTA "\033[35m"
-#define TEST_TERM_COLOR_CYAN "\033[36m"
-#define TEST_TERM_COLOR_WHITE "\033[37m"
-#define TEST_TERM_COLOR_BOLD "\033[1m"
-#define TEST_TERM_COLOR_BRIGHT_BLACK "\033[90m"
-#define TEST_TERM_COLOR_BRIGHT_RED "\033[91m"
-#define TEST_TERM_COLOR_BRIGHT_GREEN "\033[92m"
-#define TEST_TERM_COLOR_BRIGHT_YELLOW "\033[93m"
-#define TEST_TERM_COLOR_BRIGHT_BLUE "\033[94m"
-#define TEST_TERM_COLOR_BRIGHT_MAGENTA "\033[95m"
-#define TEST_TERM_COLOR_BRIGHT_CYAN "\033[96m"
-#define TEST_TERM_COLOR_BRIGHT_WHITE "\033[97m"
-#define TEST_TERM_COLOR_BG_BLACK "\033[40m"
-#define TEST_TERM_COLOR_BG_RED "\033[41m"
-#define TEST_TERM_COLOR_BG_GREEN "\033[42m"
-#define TEST_TERM_COLOR_BG_YELLOW "\033[43m"
-#define TEST_TERM_COLOR_BG_BLUE "\033[44m"
-#define TEST_TERM_COLOR_BG_MAGENTA "\033[45m"
-#define TEST_TERM_COLOR_BG_CYAN "\033[46m"
-#define TEST_TERM_COLOR_BG_WHITE "\033[47m"
-
 static const char *TEST_SUITE_NAME;
-#define TEST_SUITE_NAME_MAX 255
-static char TEST_SUITE_WORKSPACE_DIR[4096];
-static char TEST_SUITE_LOG_DIR[4096];
+static char TEST_SUITE_WORKSPACE_DIR[STCUNIT__INTERNAL_PATH_MAX];
+static char TEST_SUITE_LOG_DIR[STCUNIT__INTERNAL_PATH_MAX];
+static char TEST_SUITE_SKIP_EXIT_CODE = 0;
 
 // Valid unit_test_fixture array indicies
 enum {
-    TEST_FUNC_SETUP = 0,
-    TEST_FUNC_TEARDOWN,
-    TEST_FUNC_ARRAY_MAX,
+    STCUNIT__FIXTURE_FUNC_SETUP = 0,
+    STCUNIT__FIXTURE_FUNC_TEARDOWN,
+    STCUNIT__FIXTURE_FUNC_ARRAY_MAX,
 };
 
-/**
- * Valid unit_test return codes
- */
+//Valid unit_test return codes
 enum {
-    TEST_T_PASS = 0,
-    TEST_T_FAIL,
-    TEST_T_ERROR,
-    TEST_T_SKIP,
-    TEST_STATS_ARRAY_MAX,
+    STCUNIT__TEST_PASS = 0,
+    STCUNIT__TEST_FAIL,
+    STCUNIT__TEST_ERROR,
+    STCUNIT__TEST_SKIP,
+    STCUNIT__TEST_STATS_ARRAY_MAX,
 };
 
-/**
- * Function pointers
- */
-typedef int (*unit_test)(void);
-typedef int (*unit_test_fixture)(void);
+// Function pointers
+typedef int (*stcunit__test_fn)(void);
+typedef int (*stcunit__test_fixture_fn)(void);
+
+// Fixtures
+stcunit__test_fixture_fn STCUNIT__TEST_SUITE_FIXTURES[STCUNIT__FIXTURE_FUNC_ARRAY_MAX] = {NULL, NULL};
+
+// Compile-time info
+struct {
+    int fortifiy_source; // -D_FORTIFY_SOURCE=n
+    int stack_protector; // -fstack-protector{-all,-strong}
+    int asan;            // -fsanitize=asan
+    int coverage;        // --coverage
+} stcunit__features;
+
+// Environment options
+struct {
+    // Increased output verbosity
+    int verbose;
+    // Do not delete the output log for each unit test
+    int keep_logs;
+    // Print a backtrace on failures, errors, and skipped tests
+    int backtrace;
+    // The workspace directory to use other than the default path
+    char workspace_dir[STCUNIT__INTERNAL_PATH_MAX];
+} stcunit__options;
+
+// IO redirection descriptor
+struct stcunit__io_redirect {
+    int fd_stdout;
+    int fd_stderr;
+    char filename[STCUNIT__INTERNAL_PATH_MAX];
+    char unit_name[255];
+    char unit_suite[255];
+};
+
+struct stcunit_stopwatch {
+    struct timespec start;
+    struct timespec end;
+} STCUNIT__SUITE_SW,
+    STCUNIT__FIXTURE_SETUP_SW,
+    STCUNIT__FIXTURE_TEARDOWN_SW,
+    STCUNIT__UNIT_SW;
 
 /**
- * Fixtures
+ * Public API
  */
-unit_test_fixture TEST_SUITE_FIXTURES[TEST_FUNC_ARRAY_MAX] = {NULL, NULL};
+#define TEST_UNIT_FN stcunit__test_fn
+#define TEST_ARRAY_FREE(PTR, COUNT) \
+    do { \
+        for (size_t LOCAL_I = 0; LOCAL_I < (COUNT); LOCAL_I++) { \
+            free((PTR)[LOCAL_I]); \
+            (PTR)[LOCAL_I] = NULL; \
+        } \
+        free((PTR)); \
+        (PTR) = NULL; \
+    } while (0)
 
-/**
- * Diagnostic compile-time information
- */
-static const int TEST_EXE_USES_FORTIFY_SOURCE =
-#ifdef __USE_FORTIFY_LEVEL
-    __USE_FORTIFY_LEVEL;
-#else
-0;
-#endif
+#define TEST_THROW(ACTION) stcunit__test_throw(ACTION, &TEST_LOCAL_REDIRECT);
 
-static const int TEST_EXE_USES_ASAN =
-#ifdef __SANITIZE_ADDRESS__
-    1;
-#else
-    0;
-#endif
+#define TEST_THROW_ERROR(MESSAGE, ...) \
+    do { \
+        if (MESSAGE && strlen(MESSAGE)) { \
+            stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "EXCEPTION: " STCUNIT__TERM_COLOR_RESET, \
+                "", STCUNIT__TERM_COLOR_RESET MESSAGE, ##__VA_ARGS__); \
+        } \
+        return TEST_THROW(STCUNIT__TEST_ERROR); \
+    } while (0)
 
-static const int TEST_EXE_USES_COVERAGE =
-#ifdef __GCOV__
-    1;
-#else
-    0;
-#endif
+#define TEST_THROW_FAIL(MESSAGE, ...) \
+    do { \
+        if (MESSAGE && strlen(MESSAGE)) { \
+            stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "EXCEPTION: " STCUNIT__TERM_COLOR_RESET, "", MESSAGE, \
+                ##__VA_ARGS__); \
+        } \
+        return TEST_THROW(STCUNIT__TEST_FAIL); \
+    } while (0)
 
-static const int TEST_EXE_USES_STACK_PROTECTOR =
-#if defined(__SSP_ALL__)
-    1;
-#elif defined(__SSP_STRONG__)
-    2;
-#elif defined(__SSP__)
-3;
-#else
-0;
-#endif
+#define TEST_THROW_SKIP(MESSAGE, ...) \
+    do { \
+        if (MESSAGE && strlen(MESSAGE)) { \
+            stcunit__msg(stderr, STCUNIT__TERM_COLOR_BRIGHT_CYAN "REASON: " STCUNIT__TERM_COLOR_YELLOW, "", MESSAGE, \
+                ##__VA_ARGS__); \
+        } \
+        return TEST_THROW(STCUNIT__TEST_SKIP); \
+    } while (0)
 
-static int TEST_VERBOSE(void) {
-#ifdef STCUNIT_DEBUG
-    // Always enable verbose output during development
-    return 1;
-#else
-    if (getenv("STCUNIT_VERBOSE")) {
-        return 1;
-    }
-#endif
-    return 0;
-}
+#define TEST_STATS_UPDATE(RES) \
+    do { \
+        stcunit__stats_update(TEST_LOCAL_STATS, (RES)); \
+    } while (0);
 
-/**
- * Disable line buffering (useful for CI)
- */
+
+// Disable line buffering (useful for CI)
 #define TEST_DISABLE_BUFFERING() \
     do { \
         setvbuf(stdout, NULL, _IONBF, 0); \
         setvbuf(stderr, NULL, _IONBF, 0); \
     } while (0)
 
+// Set checkpoint
 #define TEST_CHECKPOINT(MSG, ...) \
     do { \
-        TEST_MSG(stdout, TEST_TERM_COLOR_BRIGHT_CYAN "CHECKPOINT" TEST_TERM_COLOR_RESET, "", \
-            " #%d - " MSG TEST_TERM_COLOR_RESET, TEST_LOCAL_CHECKPOINT_CALL_COUNT, ##__VA_ARGS__); \
+        stcunit__msg(stdout, STCUNIT__TERM_COLOR_BRIGHT_CYAN "CHECKPOINT" STCUNIT__TERM_COLOR_RESET, "", \
+            " #%d: " MSG STCUNIT__TERM_COLOR_RESET, TEST_LOCAL_CHECKPOINT_CALL_COUNT, ##__VA_ARGS__); \
         TEST_LOCAL_CHECKPOINT = TEST_LOCAL_ERROR_COUNT; \
         TEST_LOCAL_CHECKPOINT_CALL_COUNT++; \
     } while (0)
 
+// Get checkpoint state
 #define TEST_CHECKPOINT_FAILED() (TEST_LOCAL_ERROR_COUNT - TEST_LOCAL_CHECKPOINT) != 0
-
-/**
- * Sanitize a test suite name so it can be used as a directory name on the filesystem
- * @param s name of the test suite
- * @return safe name
- */
-static inline const char *TEST_SUITE_SAFE_NAME(const char *s) {
-    static char name[TEST_SUITE_NAME_MAX] = {0};
-    const char *a_path = strrchr(s, '/');
-    if (a_path && strlen(a_path)) {
-        s = a_path + 1;
-    }
-
-    const int len = snprintf(name, sizeof(name), "%s", s);
-    if (len >= (int) sizeof(name)) {
-        fprintf(stderr, "Test suite name is too long (>%zu characters)! String truncated!\n", sizeof(name) - 1);
-    }
-    for (size_t i = 0; i < strlen(s); i++) {
-        if (iscntrl(name[i]) || isblank(name[i]) || isspace(name[i])) {
-            name[i] = '_';
-        }
-    }
-    return name;
-}
-
-static inline void TEST_SHOW_EXE_INFO(void) {
-    const char *ssp_type; \
-    switch (TEST_EXE_USES_STACK_PROTECTOR) { \
-        case 1: \
-            ssp_type = "Yes (all)"; \
-            break; \
-        case 2: \
-            ssp_type = "Yes (strong)"; \
-            break; \
-        case 3: \
-            ssp_type = "Yes"; \
-            break; \
-        default: \
-            ssp_type = ""; \
-    }; \
-    fprintf(stdout, TEST_TERM_COLOR_BRIGHT_BLUE "  EXE" \
-        " %sCompiled with _FORTIFY_SOURCE...%s %s (level %d)%s\n", TEST_TERM_COLOR_BRIGHT_WHITE, \
-        TEST_TERM_COLOR_RESET, TEST_EXE_USES_FORTIFY_SOURCE ? "Yes" : "No", TEST_EXE_USES_FORTIFY_SOURCE, \
-        TEST_TERM_COLOR_RESET); \
-    fprintf(stdout, TEST_TERM_COLOR_BRIGHT_BLUE "  EXE"
-        " %sCompiled with stack protector...%s %s%s\n", \
-        TEST_TERM_COLOR_BRIGHT_WHITE, TEST_TERM_COLOR_RESET, ssp_type, TEST_TERM_COLOR_RESET); \
-    fprintf(stdout, TEST_TERM_COLOR_BRIGHT_BLUE "  EXE"
-        " %sCompiled with AddressSanitizer...%s %s%s\n", \
-        TEST_TERM_COLOR_BRIGHT_WHITE, TEST_TERM_COLOR_RESET, TEST_EXE_USES_ASAN ? "Yes" : "No", \
-        TEST_TERM_COLOR_RESET); \
-    fprintf(stdout, TEST_TERM_COLOR_BRIGHT_BLUE "  EXE"
-        " %sCompiled with coverage...%s %s%s\n", \
-        TEST_TERM_COLOR_BRIGHT_WHITE, TEST_TERM_COLOR_RESET, TEST_EXE_USES_COVERAGE ? "Yes" : "No", \
-        TEST_TERM_COLOR_RESET); \
-}
-
-static inline void TEST_SUITE_ENTER_WORKSPACE_DIR(const char *suite_name) {
-    const char *tmp = getenv("STCUNIT_WORKSPACE_DIR");
-    if (tmp) {
-        snprintf(TEST_SUITE_WORKSPACE_DIR, sizeof(TEST_SUITE_WORKSPACE_DIR), "%s", tmp);
-    } else {
-        char *rp = realpath(".", NULL);
-        snprintf(TEST_SUITE_WORKSPACE_DIR, sizeof(TEST_SUITE_WORKSPACE_DIR), "%s/stcunit_workspace", rp ? rp : ".");
-        free(rp);
-    }
-    if (mkdir(TEST_SUITE_WORKSPACE_DIR, 0700) < 0 && errno != EEXIST) {
-        fprintf(stdout, "unable to create workspace directory: %s (%s)\n", TEST_SUITE_WORKSPACE_DIR, strerror(errno));
-        exit(EXIT_FAILURE);
-    }
-
-    snprintf(TEST_SUITE_WORKSPACE_DIR + strlen(TEST_SUITE_WORKSPACE_DIR), sizeof(TEST_SUITE_WORKSPACE_DIR) - strlen(TEST_SUITE_WORKSPACE_DIR), "/%s", suite_name);
-    if (mkdir(TEST_SUITE_WORKSPACE_DIR, 0700) < 0 && errno != EEXIST) {
-        fprintf(stdout, "unable to create workspace directory: %s (%s)\n", TEST_SUITE_WORKSPACE_DIR, strerror(errno));
-        exit(EXIT_FAILURE);
-    }
-    if (chdir(TEST_SUITE_WORKSPACE_DIR) < 0 && errno != EEXIST) {
-        fprintf(stderr, "unable to enter workspace directory: %s (%s)\n", TEST_SUITE_WORKSPACE_DIR, strerror(errno));
-        exit(EXIT_FAILURE);
-    }
-}
-
-static inline void TEST_SUITE_MAKE_LOG_DIR(void) {
-    snprintf(TEST_SUITE_LOG_DIR, sizeof(TEST_SUITE_LOG_DIR), "%s", TEST_SUITE_WORKSPACE_DIR);
-    const size_t len = strlen(TEST_SUITE_LOG_DIR);
-    if (!len) {
-        fprintf(stdout, "TEST_SUITE_LOG_DIR is empty\n");
-    }
-    char *logdir = strdup(TEST_SUITE_LOG_DIR);
-    if (!logdir) {
-        fprintf(stdout, "unable to duplicate log directory path\n");
-        exit(EXIT_FAILURE);
-    }
-
-    for (size_t i = 0; i < len; i++) {
-        char *p = &logdir[i];
-        if (*p != '/') {
-            continue;
-        }
-        *p = '\0';
-        if (!strlen(logdir)) {
-            *p = '/';
-            continue;
-        }
-        if (mkdir(logdir, 0700) < 0 && errno != EEXIST) {
-            fprintf(stdout, "unable to create log directory: %s\n", logdir);
-            free(logdir);
-            exit(EXIT_FAILURE);
-        }
-        *p = '/';
-    }
-    if (mkdir(logdir, 0700) < 0 && errno != EEXIST) {
-        fprintf(stdout, "unable to create log directory: %s\n", logdir);
-        free(logdir);
-        exit(EXIT_FAILURE);
-    }
-    free(logdir);
-}
 
 #define TEST_SUITE(NAME) \
     int main(int argc, char *argv[]) { \
         (void) argc; \
         (void) argv; \
+        (void) TEST_SUITE_SKIP_EXIT_CODE; \
+        stcunit__configure_globals(); \
         if (TEST_VERBOSE()) { \
-            TEST_SHOW_LIB_INFO(); \
+            puts(""); \
+            stcunit__show_lib_info(); \
+            puts(""); \
         } \
-        TEST_SUITE_NAME = TEST_SUITE_SAFE_NAME(NAME); \
-        TEST_SUITE_ENTER_WORKSPACE_DIR(TEST_SUITE_NAME); \
-        TEST_SUITE_MAKE_LOG_DIR(); \
-        int TEST_LOCAL_STATS[TEST_STATS_ARRAY_MAX] = {0}; \
-        TEST_MSG(stdout, NULL, TEST_TERM_COLOR_BRIGHT_BLUE "SUITE", "%s%s...%s", TEST_TERM_COLOR_BRIGHT_WHITE, \
-            TEST_SUITE_NAME, TEST_TERM_COLOR_RESET); \
+        TEST_SUITE_NAME = stcunit__get_safe_name(NAME); \
+        stcunit__test_suite_enter_workspace_dir(TEST_SUITE_NAME); \
+        stcunit__make_log_dir(); \
+        int TEST_LOCAL_STATS[STCUNIT__TEST_STATS_ARRAY_MAX] = {0}; \
+        stcunit__msg(stdout, NULL, STCUNIT__TERM_COLOR_BRIGHT_BLUE "SUITE", "%s%s...%s", \
+            STCUNIT__TERM_COLOR_BRIGHT_WHITE, TEST_SUITE_NAME, STCUNIT__TERM_COLOR_RESET); \
         if (TEST_VERBOSE()) { \
-            TEST_SHOW_EXE_INFO(); \
+            stcunit__show_exe_info(); \
         } \
         // No closing brace. Body of the main function starts here.
 
 #define TEST_SUITE_RETURN \
-    TEST_STATS_SHOW(); \
-    if (TEST_LOCAL_STATS[TEST_T_FAIL] || TEST_LOCAL_STATS[TEST_T_ERROR]) { \
+    stcunit__stats_show(TEST_LOCAL_STATS, TEST_SUITE_NAME); \
+    if (TEST_LOCAL_STATS[STCUNIT__TEST_FAIL] || TEST_LOCAL_STATS[STCUNIT__TEST_ERROR]) { \
         return 1; \
     } \
     return 0; \
@@ -305,9 +256,10 @@ static inline void TEST_SUITE_MAKE_LOG_DIR(void) {
 #define TEST_SUITE_RUN(TESTFUNC_ARRAY) \
     TEST_DISABLE_BUFFERING(); \
     const size_t TEST_LOCAL_TESTFUNC_COUNT = sizeof((TESTFUNC_ARRAY)) / sizeof((TESTFUNC_ARRAY)[0]); \
+    stcunit__stopwatch_start(&STCUNIT__SUITE_SW); \
     for (size_t i = 0; i < TEST_LOCAL_TESTFUNC_COUNT; i++) { \
         char *cwd = getcwd(NULL, 0); \
-        const unit_test TEST_LOCAL_TESTFUNC = (TESTFUNC_ARRAY)[i]; \
+        const stcunit__test_fn TEST_LOCAL_TESTFUNC = (TESTFUNC_ARRAY)[i]; \
         const int TEST_LOCAL_RESULT = TEST_LOCAL_TESTFUNC(); \
         if (chdir(cwd) < 0) { \
             fprintf(stderr, "%s: unable to return from workspace directory (%s)\n", cwd ? cwd : "INVALID", strerror(errno)); \
@@ -315,24 +267,29 @@ static inline void TEST_SUITE_MAKE_LOG_DIR(void) {
         } \
         free(cwd); \
         TEST_STATS_UPDATE(TEST_LOCAL_RESULT); \
-    }
+    } \
+    stcunit__stopwatch_end(&STCUNIT__SUITE_SW);
 
 #define TEST_SUITE_SET_FIXTURE_SETUP(func) \
     do { \
-        TEST_SUITE_FIXTURES[TEST_FUNC_SETUP] = (func); \
+        STCUNIT__TEST_SUITE_FIXTURES[STCUNIT__FIXTURE_FUNC_SETUP] = (func); \
     } while (0)
 
 #define TEST_SUITE_SET_FIXTURE_TEARDOWN(func) \
     do { \
-        TEST_SUITE_FIXTURES[TEST_FUNC_TEARDOWN] = (func); \
+        STCUNIT__TEST_SUITE_FIXTURES[STCUNIT__FIXTURE_FUNC_TEARDOWN] = (func); \
     } while (0)
 
-#define TEST_SUITE_FIXTURE_RUN(FIXTURE) \
+#define TEST_SUITE_FIXTURE_RUN(FIXTURE, REDIRECT) \
     do { \
-        if (TEST_SUITE_FIXTURES[FIXTURE]) { \
-            TEST_LOCAL_FIXTURE_RESULT = TEST_SUITE_FIXTURES[FIXTURE](); \
-            if (TEST_LOCAL_FIXTURE_RESULT) { \
-                TEST_THROW_ERROR("An error occurred in fixture %d", FIXTURE); \
+        if (STCUNIT__TEST_SUITE_FIXTURES[FIXTURE]) { \
+            if (STCUNIT__TEST_SUITE_FIXTURES[FIXTURE]()) { \
+                fprintf(stderr, STCUNIT__TERM_COLOR_RED "FIXTURE EXCEPTION: " STCUNIT__TERM_COLOR_RESET \
+                    "fixture[%d] returned non-zero\n", (FIXTURE)); \
+                stcunit__backtrace_show("TEST DEFINITION"); \
+                stcunit__io_redirect_output_restore((REDIRECT)); \
+                stcunit__io_redirect_output_dump((REDIRECT)); \
+                exit(EXIT_FAILURE); \
             } \
         } \
     } while (0)
@@ -362,7 +319,7 @@ static inline void TEST_SUITE_MAKE_LOG_DIR(void) {
  *
  *
  * TEST_SUITE() {
- *     unit_test tests[] = {
+ *     TEST_UNIT_FN tests[] = {
  *         TEST_UNIT_REPR(mytest),
  *     };
  *     TEST_SUITE_RUN(tests)
@@ -373,197 +330,459 @@ static inline void TEST_SUITE_MAKE_LOG_DIR(void) {
  */
 #define TEST_UNIT(FUNC_NAME) \
     static inline int test__##FUNC_NAME(void) { \
-        int TEST_LOCAL_FIXTURE_RESULT = 0; \
+        struct stcunit__io_redirect TEST_LOCAL_REDIRECT = {0}; \
+        struct stcunit__io_redirect TEST_USER_REDIRECT = {0}; \
+        char TEST_LOCAL_UNIT_NAME_REPR[sizeof(TEST_LOCAL_REDIRECT.unit_name)] = {0}; \
+        snprintf(TEST_LOCAL_UNIT_NAME_REPR, sizeof(TEST_LOCAL_UNIT_NAME_REPR), "%s", \
+            strstr(__func__, STCUNIT__INTERNAL_SYMBOL_TEST_PREFIX) + strlen(STCUNIT__INTERNAL_SYMBOL_TEST_PREFIX)); \
+        if (!strlen(TEST_LOCAL_UNIT_NAME_REPR)) { \
+            fprintf(stderr, "\nERROR: TEST_UNIT([name]) cannot be empty\n"); \
+            exit(EXIT_FAILURE); \
+        } \
+        (void) TEST_USER_REDIRECT; \
         int TEST_LOCAL_ERROR_COUNT = 0; \
         int TEST_LOCAL_CHECKPOINT = 0; \
         (void) TEST_LOCAL_CHECKPOINT; \
         int TEST_LOCAL_CHECKPOINT_CALL_COUNT = 0; \
         (void) TEST_LOCAL_CHECKPOINT_CALL_COUNT; \
-        char TEST_LOCAL_WORKSPACE_DIR[4096] = {0}; \
-        struct TestRedirect TEST_LOCAL_REDIRECT = {0}; \
-        snprintf(TEST_LOCAL_REDIRECT.unit_suite, sizeof(TEST_LOCAL_REDIRECT.unit_suite), "%s", TEST_SUITE_NAME); \
-        snprintf(TEST_LOCAL_REDIRECT.unit_name, sizeof(TEST_LOCAL_REDIRECT.unit_name), "%s", __func__); \
-        snprintf(TEST_LOCAL_WORKSPACE_DIR, sizeof(TEST_LOCAL_WORKSPACE_DIR), "%.*s/%.*s", \
-            (int) ((sizeof(TEST_LOCAL_WORKSPACE_DIR) - 2) / 2), TEST_SUITE_WORKSPACE_DIR, \
-            (int) ((sizeof(TEST_LOCAL_WORKSPACE_DIR) - 2) / 2), TEST_LOCAL_REDIRECT.unit_name); \
-        if (mkdir(TEST_LOCAL_WORKSPACE_DIR, 0700) < 0 && errno != EEXIST) { \
-            fprintf(stderr, "%s: unable to create local unit test workspace directory (%s)\n", TEST_LOCAL_WORKSPACE_DIR, strerror(errno)); \
-            exit(EXIT_FAILURE); \
-        } \
-        if (chdir(TEST_LOCAL_WORKSPACE_DIR) < 0) { \
-            fprintf(stderr, "%s: unable to enter local unit test workspace directory (%s)\n", TEST_LOCAL_WORKSPACE_DIR, strerror(errno)); \
-            exit(EXIT_FAILURE); \
-        } \
-        snprintf(TEST_LOCAL_REDIRECT.filename, sizeof(TEST_LOCAL_REDIRECT.filename), "%.*s/_capture.log", \
-            (int) sizeof(TEST_LOCAL_REDIRECT.filename) - 15, TEST_LOCAL_WORKSPACE_DIR); \
-        printf(TEST_TERM_COLOR_BRIGHT_BLUE "  UNIT" TEST_TERM_COLOR_RESET TEST_TERM_COLOR_BRIGHT_WHITE \
-                                           " %s... " TEST_TERM_COLOR_RESET, \
-            __func__); \
-        TEST_REDIRECT_OUTPUT(&TEST_LOCAL_REDIRECT); \
-        TEST_SUITE_FIXTURE_RUN(TEST_FUNC_SETUP);
+        char TEST_LOCAL_WORKSPACE_DIR[STCUNIT__INTERNAL_PATH_MAX] = {0}; \
+        stcunit__test_suite_enter_local_workspace_dir(TEST_LOCAL_WORKSPACE_DIR, sizeof(TEST_LOCAL_WORKSPACE_DIR), TEST_LOCAL_UNIT_NAME_REPR); \
+        printf(STCUNIT__TERM_COLOR_BRIGHT_BLUE "  UNIT" STCUNIT__TERM_COLOR_RESET STCUNIT__TERM_COLOR_BRIGHT_WHITE \
+            " %s... " STCUNIT__TERM_COLOR_RESET, TEST_LOCAL_UNIT_NAME_REPR); \
+        stcunit__io_redirect_init(&TEST_LOCAL_REDIRECT, TEST_LOCAL_UNIT_NAME_REPR, TEST_LOCAL_WORKSPACE_DIR, "_capture.log"); \
+        stcunit__io_redirect_output(&TEST_LOCAL_REDIRECT); \
+        stcunit__stopwatch_start(&STCUNIT__FIXTURE_SETUP_SW); \
+        TEST_SUITE_FIXTURE_RUN(STCUNIT__FIXTURE_FUNC_SETUP, &TEST_LOCAL_REDIRECT); \
+        stcunit__stopwatch_end(&STCUNIT__FIXTURE_SETUP_SW); \
+        stcunit__stopwatch_start(&STCUNIT__UNIT_SW);
 
 #define TEST_UNIT_REPR(FUNC_NAME) test__##FUNC_NAME
-#define REPR(FUNC_NAME) test__##FUNC_NAME
-
-#define TEST_FAILED \
-    do { \
-        TEST_LOCAL_ERROR_COUNT++; \
-    } while (0);
 
 #define TEST_RETURN \
     do { \
         if (TEST_LOCAL_ERROR_COUNT) { \
-            return TEST_THROW(TEST_T_FAIL); \
+            return TEST_THROW(STCUNIT__TEST_FAIL); \
         } \
-        return TEST_THROW(TEST_T_PASS); \
+        return TEST_THROW(STCUNIT__TEST_PASS); \
     } while (0); \
-    }
+    } // DO NOT REMOVE THIS BRACE
 
 #define TEST_MARK(DESC, ...) \
     do { \
-        printf(TEST_TERM_COLOR_BRIGHT_CYAN "MARK" TEST_TERM_COLOR_RESET " %s\n" TEST_TERM_COLOR_RESET, DESC, \
-            ##__VA_ARGS__); \
+        printf(STCUNIT__TERM_COLOR_BRIGHT_CYAN "MARK: " STCUNIT__TERM_COLOR_RESET " %s\n" STCUNIT__TERM_COLOR_RESET, \
+            DESC, ##__VA_ARGS__); \
     } while (0)
 
 #define TEST_ASSERT(COND, REASON, ...) \
     do { \
         if (TEST_VERBOSE()) { \
-            TEST_MSG(stdout, TEST_TERM_COLOR_BRIGHT_CYAN "ASSERT " TEST_TERM_COLOR_RESET, "", \
-                TEST_TERM_COLOR_MAGENTA #COND TEST_TERM_COLOR_RESET, ##__VA_ARGS__); \
+            stcunit__msg(stdout, STCUNIT__TERM_COLOR_BRIGHT_CYAN "ASSERT: " STCUNIT__TERM_COLOR_RESET, "", \
+                STCUNIT__TERM_COLOR_MAGENTA #COND STCUNIT__TERM_COLOR_RESET, ##__VA_ARGS__); \
         } \
         if (!(COND)) { \
-            TEST_MSG(stderr, TEST_TERM_COLOR_BRIGHT_RED "ASSERTION FAILED ", "", \
-                TEST_TERM_COLOR_MAGENTA #COND TEST_TERM_COLOR_RESET TEST_TERM_COLOR_RED \
-                                        " BECAUSE " TEST_TERM_COLOR_RESET REASON, \
-                ##__VA_ARGS__); \
-            TEST_FAILED \
+            stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "ASSERT FAILED: ", "", STCUNIT__TERM_COLOR_RESET #COND STCUNIT__TERM_COLOR_RESET, ##__VA_ARGS__); \
+            stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "REASON: ", "", STCUNIT__TERM_COLOR_RESET REASON STCUNIT__TERM_COLOR_RESET, ##__VA_ARGS__); \
+            TEST_LOCAL_ERROR_COUNT++; \
+            stcunit__backtrace_show("ASSERTION"); \
         } \
     } while (0)
 
-struct TestRedirect {
-    int fd_stdout;
-    int fd_stderr;
-    char filename[4096];
-    char unit_name[255];
-    char unit_suite[255];
-};
+#define TEST_CAPTURE_OUTPUT_START(LOGNAME) \
+    do { \
+        TEST_USER_REDIRECT = stcunit__io_redirect_capture_start(TEST_LOCAL_UNIT_NAME_REPR, ".", (LOGNAME)); \
+    } while (0)
+
+#define TEST_CAPTURE_OUTPUT_STOP() \
+    do { \
+        stcunit__io_redirect_capture_stop(&TEST_USER_REDIRECT); \
+        memset(&TEST_USER_REDIRECT, 0, sizeof(TEST_USER_REDIRECT)); \
+    } while (0)
+
+#define TEST_HEXDUMP(STREAM, DATA, SIZE) stcunit__hexdump((STREAM), (DATA), (SIZE))
+#define TEST_VERBOSE() stcunit__is_verbose()
+#define TEST_FILE_AS_ARRAY(FILENAME, LINES_COUNT) stcunit__file_as_array((FILENAME), (LINES_COUNT))
+#define TEST_FILE_CONTAINS(FILENAME, PATTERN, RANGE_START, RANGE_END, RESULT, RESULT_LINENO) \
+    stcunit__file_contains((FILENAME), (PATTERN), (RANGE_START), (RANGE_END), (RESULT), (RESULT_LINENO)
 
 /**
- * Test whether we should keep the output from each unit test
- * @return 1=defined, 0=undefined
+ * Internal API
  */
-static inline int TEST_REDIRECT_CHECK_KEEP_LOGS(void) {
-    if (getenv("STCUNIT_KEEP_LOGS")) {
+
+static inline void stcunit__show_lib_info(void) {
+    printf("STCUNIT v%s\n", STCUNIT__INTERNAL_VERSION);
+    printf("Copyright (C) 2026 Association of Universities for Research in Astronomy (AURA)\n");
+}
+
+static inline int stcunit__is_verbose(void) {
+#ifdef STCUNIT__DEBUG
+    // Always enable verbose output during development
+    return 1;
+#else
+    if (stcunit__options.verbose) {
         return 1;
     }
+#endif
     return 0;
 }
 
-/**
- * Redirect stdout/stderr to a temporary file. Save file descriptors and file
- * name in TestRedirect structure.
- * @param r TestRedirect structure
- * @return 0 on success
- */
-static inline int TEST_REDIRECT_OUTPUT(struct TestRedirect *r) {
-    if (strlen(r->filename) && !TEST_REDIRECT_CHECK_KEEP_LOGS()) {
-        remove(r->filename);
-    }
-
-    r->fd_stdout = dup(STDOUT_FILENO);
-    if (r->fd_stdout < 0) {
-        fprintf(stderr, "Unable to dup() stdout\n");
-        return -1;
-    }
-
-    r->fd_stderr = dup(STDERR_FILENO);
-    if (r->fd_stderr < 0) {
-        close(r->fd_stdout);
-        fprintf(stderr, "Unable to dup() stderr\n");
-        return -1;
-    }
-
-    const int open_flags = O_RDWR | O_CREAT | O_TRUNC;
-    const int fd = open(r->filename, open_flags, 0600);
-    if (fd < 0) {
-        fprintf(stderr, "Unable to open logfile: %s\n", r->filename);
-        return -1;
-    }
-
-    fflush(stdout);
-    fflush(stderr);
-
-    if (dup2(fd, STDOUT_FILENO) < 0) {
-        fprintf(stderr, "Unable to dup2() stdout to %s\n", r->filename);
-        return -1;
-    }
-    if (dup2(fd, STDERR_FILENO) < 0) {
-        fprintf(stderr, "Unable to dup2() stderr to %s\n", r->filename);
-        return -1;
-    }
-    return close(fd);
+static inline void stcunit__stopwatch_reset(struct stcunit_stopwatch *sw) {
+    memset(&sw->end, 0, sizeof(sw->end));
+    memset(&sw->start, 0, sizeof(sw->start));
 }
 
-/**
- * Restores stdout/stderr file descriptors in TestRedirect structure
- * @param r pointer to TestRedirect
- * @return 0 on success
- */
-static inline int TEST_REDIRECT_OUTPUT_RESTORE(struct TestRedirect *r) {
-    fflush(stdout);
-    fflush(stderr);
-
-    if (dup2(r->fd_stdout, STDOUT_FILENO) < 0) {
-        fprintf(stderr, "Unable to restore stdout\n");
-        return -1;
+static inline void stcunit__stopwatch_start(struct stcunit_stopwatch *sw) {
+    if (clock_gettime(CLOCK_MONOTONIC, &sw->start)) {
+        fprintf(stderr, "error: unable to read hardware clock: %s", strerror(errno));
+        exit(EXIT_FAILURE);
     }
-    close(r->fd_stdout);
-    r->fd_stdout = -1;
+}
 
-    if (dup2(r->fd_stderr, STDERR_FILENO) < 0) {
-        fprintf(stderr, "Unable to restore stderr\n");
-        return -1;
+static inline void stcunit__stopwatch_end(struct stcunit_stopwatch *sw) {
+    if (clock_gettime(CLOCK_MONOTONIC, &sw->end)) {
+        fprintf(stderr, "error: unable to read hardware clock: %s", strerror(errno));
+        exit(EXIT_FAILURE);
     }
-    close(r->fd_stderr);
-    r->fd_stderr = -1;
+}
+
+static inline double stcunit__stopwatch_elapsed(const struct stcunit_stopwatch *sw) {
+    const double result = (double)(sw->end.tv_sec - sw->start.tv_sec) + (double)(sw->end.tv_nsec - sw->start.tv_nsec) / 1e9;
+    return result;
+}
+
+#if defined(STCUNIT__USE_BT_EXECINFO)
+static inline void stcunit__backtrace_show(const char *what) {
+    if (!stcunit__options.backtrace) {
+        return;
+    }
+    void *frames[64];
+    const int count = backtrace(frames, sizeof(frames) / sizeof(frames[0]));
+    fprintf(stdout, STCUNIT__TERM_COLOR_RED "BACKTRACE: %s\n" STCUNIT__TERM_COLOR_RESET, what);
+
+    char **symbols = backtrace_symbols(frames, count);
+    if (!symbols) {
+        return;
+    }
+
+    FILE *stream = stderr;
+    for (int i = 0; i < count; i++) {
+        if (strstr(symbols[i], "libc") ||
+            strstr(symbols[i], "libsystem") ||
+            strstr(symbols[i], "libSystem")) {
+            continue;
+        }
+        fprintf(stream, "  %s\n", symbols[i]);
+    }
+    fprintf(stream, "\n");
+    free(symbols);
+}
+#elif defined(STCUNIT__USE_BT_LIBBACKTRACE)
+static inline void stcunit__backtrace_error(void *data, const char *message, int errnum) {
+    FILE *stream = data;
+    fprintf(stream, "libbacktrace: %s (error %d)\n", message, errnum);
+}
+
+static inline int stcunit__backtrace_frame(void *data, uintptr_t pc, const char *filename, int line, const char *function) {
+    if (!stcunit__is_verbose() && function) {
+        if (strncmp(function, STCUNIT__INTERNAL_SYMBOL_PREFIX, strlen(STCUNIT__INTERNAL_SYMBOL_PREFIX)) == 0) {
+            return 0;
+        }
+    }
+    FILE *stream = data;
+    char lineno[100] = {0};
+    char pcs[100] = {0};
+    snprintf(lineno, sizeof(lineno), "%d", line);
+    snprintf(pcs, sizeof(pcs), "%#lx", pc);
+    fprintf(stream, "%s%s%s%s%s%s%s",
+        function ? "  ": "",
+        function ? function : "",
+        function ? " at " : "",
+        filename ? filename : "",
+        function ? ":" : "",
+        function ? lineno : "",
+        function ? "\n" : ""
+    );
 
     return 0;
 }
 
-// ANSI Control Sequence Introducer (CSI)
-#define TEST_ANSI_CSI_ESC_1 0x1b // ESC
-#define TEST_ANSI_CSI_ESC_2 0x5b // '['
+static inline void stcunit__backtrace_show(const char *what) {
+    if (!stcunit__options.backtrace) {
+        return;
+    }
 
-#define TEST_ANSI_CSI_PARAM_LOW 0x30 // '0'
-#define TEST_ANSI_CSI_PARAM_HIGH 0x3f // '?'
+    FILE *stream = stderr;
+    static struct backtrace_state *state;
+    if (state == NULL) {
+        state = backtrace_create_state(NULL, 0, stcunit__backtrace_error, stream);
+    }
+    if (state != NULL) {
+        fprintf(stream, STCUNIT__TERM_COLOR_RED "BACKTRACE: %s\n" STCUNIT__TERM_COLOR_RESET, what);
+        backtrace_full(state, 1, stcunit__backtrace_frame, stcunit__backtrace_error, stream);
+        fprintf(stream, "\n");
+    }
+}
+#else
+static inline void stcunit__backtrace_show(const char *what) {
+    (void) what;
+    FILE *stream = stderr;
+    fprintf(stream, "\n");
+}
+#endif
 
-#define TEST_ANSI_CSI_INTR_LOW 0x20 // ' '
-#define TEST_ANSI_CSI_INTR_HIGH 0x2F // '/'
+static inline void stcunit__mkdirs(const char *path, const mode_t mode) {
+    const size_t len = strlen(path);
+    if (!len) {
+        fprintf(stdout, "refusing to create an empty directory\n");
+        exit(EXIT_FAILURE);
+    }
+    char *d = strdup(path);
+    if (!d) {
+        fprintf(stdout, "unable to duplicate directory path\n");
+        exit(EXIT_FAILURE);
+    }
 
-#define TEST_ANSI_CSI_FINAL_LOW 0x40 // '@'
-#define TEST_ANSI_CSI_FINAL_HIGH 0x7e // '~'
+    for (size_t i = 0; i < len; i++) {
+        char *p = &d[i];
+        if (*p != '/') {
+            continue;
+        }
+        *p = '\0';
+        if (!strlen(d)) {
+            *p = '/';
+            continue;
+        }
+        if (mkdir(d, mode) < 0 && errno != EEXIST) {
+            fprintf(stdout, "unable to create directory: %s\n", d);
+            free(d);
+            exit(EXIT_FAILURE);
+        }
+        *p = '/';
+    }
+    if (mkdir(d, mode) < 0 && errno != EEXIST) {
+        fprintf(stdout, "unable to create directory: %s\n", d);
+        free(d);
+        exit(EXIT_FAILURE);
+    }
+    free(d);
+}
 
-static inline void strip_ansi_codes(char *s) {
+/**
+ * Sanitize a test suite name so it can be used as a directory name on the filesystem
+ * @param s name of the test suite
+ * @return safe name
+ */
+static inline const char *stcunit__get_safe_name(const char *s) {
+    static char name[STCUNIT__TEST_SUITE_NAME_MAX] = {0};
+    const char *a_path = strrchr(s, '/');
+    if (a_path && strlen(a_path)) {
+        s = a_path + 1;
+    }
+
+    const int len = snprintf(name, sizeof(name), "%s", s);
+    if (len >= (int) sizeof(name)) {
+        fprintf(stderr, "Test suite name is too long (>%zu characters)! String truncated!\n", sizeof(name) - 1);
+    }
+    for (size_t i = 0; i < strlen(s); i++) {
+        if (iscntrl(name[i]) || isblank(name[i]) || isspace(name[i])) {
+            name[i] = '_';
+        }
+    }
+    return name;
+}
+
+static inline void stcunit__show_exe_info(void) {
+    const char *ssp_type;
+    switch (stcunit__features.stack_protector) {
+        case 1:
+            ssp_type = "Yes (all)";
+            break;
+        case 2:
+            ssp_type = "Yes (strong)";
+            break;
+        case 3:
+            ssp_type = "Yes";
+            break;
+        default:
+            ssp_type = "";
+    }
+    fprintf(stdout, STCUNIT__TERM_COLOR_BRIGHT_BLUE "   EXE"
+        " %sCompiled with _FORTIFY_SOURCE...%s %s (level %d)%s\n", STCUNIT__TERM_COLOR_BRIGHT_WHITE,
+        STCUNIT__TERM_COLOR_RESET, stcunit__features.fortifiy_source ? "Yes" : "No", stcunit__features.fortifiy_source,
+        STCUNIT__TERM_COLOR_RESET);
+    fprintf(stdout, STCUNIT__TERM_COLOR_BRIGHT_BLUE "   EXE"
+        " %sCompiled with stack protector...%s %s%s\n",
+        STCUNIT__TERM_COLOR_BRIGHT_WHITE, STCUNIT__TERM_COLOR_RESET, ssp_type, STCUNIT__TERM_COLOR_RESET);
+    fprintf(stdout, STCUNIT__TERM_COLOR_BRIGHT_BLUE "   EXE"
+        " %sCompiled with AddressSanitizer...%s %s%s\n",
+        STCUNIT__TERM_COLOR_BRIGHT_WHITE, STCUNIT__TERM_COLOR_RESET, stcunit__features.asan ? "Yes" : "No",
+        STCUNIT__TERM_COLOR_RESET);
+    fprintf(stdout, STCUNIT__TERM_COLOR_BRIGHT_BLUE "   EXE"
+        " %sCompiled with coverage...%s %s%s\n",
+        STCUNIT__TERM_COLOR_BRIGHT_WHITE, STCUNIT__TERM_COLOR_RESET, stcunit__features.coverage ? "Yes" : "No",
+        STCUNIT__TERM_COLOR_RESET);
+    fprintf(stdout, STCUNIT__TERM_COLOR_BRIGHT_BLUE "   EXE"
+        " %sCompiled with backtrace support...%s %s%s\n",
+        STCUNIT__TERM_COLOR_BRIGHT_WHITE, STCUNIT__TERM_COLOR_RESET, STCUNIT__USE_BT ? "Yes" : "No",
+        STCUNIT__TERM_COLOR_RESET);
+}
+
+static inline void stcunit__test_suite_enter_workspace_dir(const char *suite_name) {
+    const char *user_workspace_dir = stcunit__options.workspace_dir;
+    if (strlen(user_workspace_dir)) {
+        snprintf(TEST_SUITE_WORKSPACE_DIR, sizeof(TEST_SUITE_WORKSPACE_DIR), "%s", user_workspace_dir);
+    } else {
+        char *rp = realpath(".", NULL);
+        snprintf(TEST_SUITE_WORKSPACE_DIR, sizeof(TEST_SUITE_WORKSPACE_DIR), "%s/stcunit_workspace", rp ? rp : ".");
+        free(rp);
+    }
+    snprintf(TEST_SUITE_WORKSPACE_DIR + strlen(TEST_SUITE_WORKSPACE_DIR), sizeof(TEST_SUITE_WORKSPACE_DIR) - strlen(TEST_SUITE_WORKSPACE_DIR), "/%s", suite_name);
+
+    stcunit__mkdirs(TEST_SUITE_WORKSPACE_DIR, 0700);
+    if (chdir(TEST_SUITE_WORKSPACE_DIR) < 0 && errno != EEXIST) {
+        fprintf(stderr, "unable to enter workspace directory: %s (%s)\n", TEST_SUITE_WORKSPACE_DIR, strerror(errno));
+        exit(EXIT_FAILURE);
+    }
+}
+
+static inline void stcunit__test_suite_enter_local_workspace_dir(char *local_workspace_dir, const size_t maxlen, const char *local_name) {
+    const int len = snprintf(local_workspace_dir, maxlen, "%s/%s", TEST_SUITE_WORKSPACE_DIR, local_name);
+    if (len >= (int) maxlen) {
+        fprintf(stderr, "%s: local workspace exceeds maximum path length (%zu)\n", local_workspace_dir, maxlen);
+        exit(EXIT_FAILURE);
+    }
+
+    stcunit__mkdirs(local_workspace_dir, 0700);
+    if (chdir(local_workspace_dir) < 0) {
+        fprintf(stderr, "%s: unable to enter local unit test workspace directory (%s)\n", local_workspace_dir, strerror(errno));
+        exit(EXIT_FAILURE);
+    }
+}
+
+static inline void stcunit__make_log_dir(void) {
+    snprintf(TEST_SUITE_LOG_DIR, sizeof(TEST_SUITE_LOG_DIR), "%s", TEST_SUITE_WORKSPACE_DIR);
+    const size_t len = strlen(TEST_SUITE_LOG_DIR);
+    if (!len) {
+        fprintf(stdout, "TEST_SUITE_LOG_DIR is empty\n");
+        exit(EXIT_FAILURE);
+    }
+    stcunit__mkdirs(TEST_SUITE_LOG_DIR, 0700);
+}
+
+static inline bool stcunit__getenv_boolean(const char *key) {
+    const char *raw = getenv(key);
+    if (!raw) {
+        return false;
+    }
+    char *value = strdup(raw);
+    if (!value) {
+        fprintf(stderr, "unable to duplicate environment variable %s", key);
+        exit(EXIT_FAILURE);
+    }
+    char *value_orig = value;
+
+    // Strip leading whitespace
+    while (isspace(*value)) {
+        value++;
+    }
+    // Strip trailing whitespace
+    for (size_t i = strlen(value) ? strlen(value) - 1 : 0; isspace(value[i]); --i) {
+        value[i] = '\0';
+    }
+
+    // Check truth
+    bool final = false;
+    if (strcasecmp(value, "true") == 0 ||
+        strcasecmp(value, "yes") == 0 ||
+        strcasecmp(value, "y") == 0 ||
+        // negative integer values are false
+        strtoll(value, NULL, 10) > 0) {
+        final = true;
+    }
+    free(value_orig);
+    return final;
+}
+
+static inline void stcunit__configure_globals(void) {
+    /**
+     * Diagnostic compile-time information
+     */
+    stcunit__features.fortifiy_source =
+#ifdef __USE_FORTIFY_LEVEL
+        __USE_FORTIFY_LEVEL;
+#else
+            0;
+#endif
+
+    stcunit__features.asan =
+    #ifdef __SANITIZE_ADDRESS__
+        1;
+#else
+            0;
+#endif
+
+    stcunit__features.coverage =
+    #ifdef __GCOV__
+        1;
+#else
+            0;
+#endif
+
+    stcunit__features.stack_protector =
+    #if defined(__SSP_ALL__)
+        1;
+#elif defined(__SSP_STRONG__)
+            2;
+#elif defined(__SSP__)
+                3;
+#else
+                    0;
+#endif
+    stcunit__options.keep_logs = stcunit__getenv_boolean("STCUNIT_KEEP_LOGS");
+    stcunit__options.verbose = stcunit__getenv_boolean("STCUNIT_VERBOSE");
+    stcunit__options.workspace_dir[0] = '\0';
+    const char *workspace_dir = getenv("STCUNIT_WORKSPACE_DIR");
+    if (workspace_dir) {
+        strncpy(stcunit__options.workspace_dir, workspace_dir, sizeof(stcunit__options.workspace_dir));
+        stcunit__options.workspace_dir[sizeof(stcunit__options.workspace_dir) - 1] = '\0';
+    }
+
+    stcunit__options.backtrace = 0;
+#if defined(STCUNIT__USE_BT_EXECINFO) || defined(STCUNIT__USE_BT_LIBBACKTRACE)
+    stcunit__options.backtrace = stcunit__getenv_boolean("STCUNIT_BACKTRACE");
+    if (stcunit__features.fortifiy_source && stcunit__options.backtrace) {
+        fprintf(stderr,
+     "warning: _FORTIFY_SOURCE=%d and STCUNIT_BACKTRACE is enabled.\n"
+            "warning: To ensure meaningful backtrace output, please recompile with _FORTIFY_SOURCE=0\n"
+            "         and without optimization (-g -O0)\n",
+                stcunit__features.fortifiy_source);
+
+        // Disable backtraces
+        stcunit__options.backtrace = 0;
+    }
+#endif
+}
+
+static inline void stcunit__strip_ansi_codes(char *s) {
     char *src = s;
     char *dst = s;
 
     while (*src != '\0') {
-        if (src[0] == TEST_ANSI_CSI_ESC_1 && src[1] == TEST_ANSI_CSI_ESC_2) {
+        if (src[0] == STCUNIT__ANSI_CSI_ESC_1 && src[1] == STCUNIT__ANSI_CSI_ESC_2) {
             // skip preamble
             char *p = src + 2;
 
             // skip parameter byte range
-            while (*p >= TEST_ANSI_CSI_PARAM_LOW && *p <= TEST_ANSI_CSI_PARAM_HIGH) {
+            while (*p >= STCUNIT__ANSI_CSI_PARAM_LOW && *p <= STCUNIT__ANSI_CSI_PARAM_HIGH) {
                 p++;
             }
 
             // skip intermediate byte range
-            while (*p >= TEST_ANSI_CSI_INTR_LOW && *p <= TEST_ANSI_CSI_INTR_HIGH) {
+            while (*p >= STCUNIT__ANSI_CSI_INTR_LOW && *p <= STCUNIT__ANSI_CSI_INTR_HIGH) {
                 p++;
             }
 
             // check final command byte
-            if (*p >= TEST_ANSI_CSI_FINAL_LOW && *p <= TEST_ANSI_CSI_FINAL_HIGH) {
+            if (*p >= STCUNIT__ANSI_CSI_FINAL_LOW && *p <= STCUNIT__ANSI_CSI_FINAL_HIGH) {
                 // jump src to after the final byte
                 src = p + 1;
                 continue;
@@ -580,22 +799,22 @@ static inline void strip_ansi_codes(char *s) {
  * @param s character array to tally
  * @return total characters
  */
-static inline size_t strlen_sans_ansi_codes(const char *s) {
+static inline size_t stcunit__strlen_sans_ansi_codes(const char *s) {
     size_t count = 0;
 
     while (*s != '\0') {
-        if (s[0] == TEST_ANSI_CSI_ESC_1 && s[1] == TEST_ANSI_CSI_ESC_2) {
+        if (s[0] == STCUNIT__ANSI_CSI_ESC_1 && s[1] == STCUNIT__ANSI_CSI_ESC_2) {
             const char *p = s;
             s += 2;
 
-            while (*s >= TEST_ANSI_CSI_PARAM_LOW && *s <= TEST_ANSI_CSI_PARAM_HIGH) {
+            while (*s >= STCUNIT__ANSI_CSI_PARAM_LOW && *s <= STCUNIT__ANSI_CSI_PARAM_HIGH) {
                 s++;
             }
-            while (*s >= TEST_ANSI_CSI_INTR_LOW && *s <= TEST_ANSI_CSI_INTR_HIGH) {
+            while (*s >= STCUNIT__ANSI_CSI_INTR_LOW && *s <= STCUNIT__ANSI_CSI_INTR_HIGH) {
                 s++;
             }
 
-            if (*s >= TEST_ANSI_CSI_FINAL_LOW && *s <= TEST_ANSI_CSI_FINAL_HIGH) {
+            if (*s >= STCUNIT__ANSI_CSI_FINAL_LOW && *s <= STCUNIT__ANSI_CSI_FINAL_HIGH) {
                 s++;
                 continue;
             }
@@ -610,9 +829,9 @@ static inline size_t strlen_sans_ansi_codes(const char *s) {
     return count;
 }
 
-static inline int is_ansi_and_empty(const char *s) {
+static inline int stcunit__is_ansi_and_empty(const char *s) {
     if (strrchr(s, '\n') == NULL) {
-        const size_t logical_len = strlen_sans_ansi_codes(s);
+        const size_t logical_len = stcunit__strlen_sans_ansi_codes(s);
         if (logical_len == 0) {
             return 1;
         }
@@ -626,7 +845,7 @@ static inline int is_ansi_and_empty(const char *s) {
  * @param data pointer to data
  * @param maxlen number of bytes to read
  */
-static inline void hexdump(FILE *stream, const void *data, const size_t maxlen) {
+static inline void stcunit__hexdump(FILE *stream, const void *data, const size_t maxlen) {
     const unsigned char *bytes = data;
     const size_t bytes_per_line = 16;
 
@@ -663,141 +882,193 @@ static inline void hexdump(FILE *stream, const void *data, const size_t maxlen) 
         fprintf(stream, "\n");
     }
 }
+/**
+ *
+ * @param redirect stcunit_io_redirect structure
+ * @param unit_name name of current test
+ * @param logdir path where log is stored
+ * @param logfile name of log file
+ */
+static inline void stcunit__io_redirect_init(struct stcunit__io_redirect *redirect, const char *unit_name, const char *logdir, const char *logfile) {
+    redirect->fd_stdout = -1;
+    redirect->fd_stderr = -1;
+    snprintf(redirect->unit_suite, sizeof(redirect->unit_suite), "%s", TEST_SUITE_NAME);
+    snprintf(redirect->unit_name, sizeof(redirect->unit_name), "%s", unit_name);
+    const int len = snprintf(redirect->filename, sizeof(redirect->filename), "%s/%s", logdir, logfile);
+    if (len > (int) sizeof(redirect->filename)) {
+        exit(EXIT_FAILURE);
+    }
+}
 
-static inline int TEST_REDIRECT_OUTPUT_DUMP(struct TestRedirect *r) {
+/**
+ * Redirect stdout/stderr to a temporary file. Save file descriptors and file
+ * name in stcunit__io_redirect structure.
+ * @param redirect stcunit_io_redirect structure
+ * @return 0 on success
+ */
+static inline int stcunit__io_redirect_output(struct stcunit__io_redirect *redirect) {
+    if (strlen(redirect->filename) && stcunit__options.keep_logs == false) {
+        remove(redirect->filename);
+    }
+
+    redirect->fd_stdout = dup(STDOUT_FILENO);
+    if (redirect->fd_stdout < 0) {
+        fprintf(stderr, "Unable to dup() stdout\n");
+        return -1;
+    }
+
+    redirect->fd_stderr = dup(STDERR_FILENO);
+    if (redirect->fd_stderr < 0) {
+        close(redirect->fd_stdout);
+        fprintf(stderr, "Unable to dup() stderr\n");
+        return -1;
+    }
+
+    const int open_flags = O_RDWR | O_CREAT | O_TRUNC;
+    const int fd = open(redirect->filename, open_flags, 0600);
+    if (fd < 0) {
+        fprintf(stderr, "Unable to open logfile: %s\n", redirect->filename);
+        return -1;
+    }
+
     fflush(stdout);
     fflush(stderr);
-    FILE *fp = fopen(r->filename, "rb");
+
+    if (dup2(fd, STDOUT_FILENO) < 0) {
+        fprintf(stderr, "Unable to dup2() stdout to %s\n", redirect->filename);
+        return -1;
+    }
+    if (dup2(fd, STDERR_FILENO) < 0) {
+        fprintf(stderr, "Unable to dup2() stderr to %s\n", redirect->filename);
+        return -1;
+    }
+    return close(fd);
+}
+
+/**
+ * Restores stdout/stderr file descriptors in stcunit__io_redirect structure
+ * @param redirect pointer to stcunit_io_redirect
+ * @return 0 on success
+ */
+static inline int stcunit__io_redirect_output_restore(struct stcunit__io_redirect *redirect) {
+    fflush(stdout);
+    fflush(stderr);
+
+    if (dup2(redirect->fd_stdout, STDOUT_FILENO) < 0) {
+        fprintf(stderr, "Unable to restore stdout\n");
+        return -1;
+    }
+    close(redirect->fd_stdout);
+    redirect->fd_stdout = -1;
+
+    if (dup2(redirect->fd_stderr, STDERR_FILENO) < 0) {
+        fprintf(stderr, "Unable to restore stderr\n");
+        return -1;
+    }
+    close(redirect->fd_stderr);
+    redirect->fd_stderr = -1;
+
+    return 0;
+}
+
+static inline void stcunit__io_redirect_cleanup(struct stcunit__io_redirect *redirect) {
+    if (strlen(redirect->filename) && stcunit__options.keep_logs == false) {
+        remove(redirect->filename);
+    }
+    *redirect->filename = '\0';
+    *redirect->unit_name = '\0';
+    *redirect->unit_suite = '\0';
+}
+
+static inline int stcunit__io_redirect_output_dump(struct stcunit__io_redirect *redirect) {
+    fflush(stdout);
+    fflush(stderr);
+    FILE *fp = fopen(redirect->filename, "rb");
     if (!fp) {
-        fprintf(stderr, "Unable to open log file: %s\n", r->filename);
+        fprintf(stderr, "Unable to open log file: %s\n", redirect->filename);
         return -1;
     }
 
     char line[0x1000] = {0};
     if (TEST_VERBOSE()) {
         fprintf(stdout,
-                TEST_TERM_COLOR_BRIGHT_BLUE "  DUMP" TEST_TERM_COLOR_RESET TEST_TERM_COLOR_BRIGHT_WHITE
-                " %s" TEST_TERM_COLOR_RESET "\n",
-                r->filename);
+                STCUNIT__TERM_COLOR_BRIGHT_BLUE "  DUMP" STCUNIT__TERM_COLOR_RESET STCUNIT__TERM_COLOR_BRIGHT_WHITE
+                " %s" STCUNIT__TERM_COLOR_RESET "\n",
+                redirect->filename);
     }
     while (fgets(line, sizeof(line) - 1, fp) != NULL) {
-        if (is_ansi_and_empty(line)) {
+        if (stcunit__is_ansi_and_empty(line)) {
             fprintf(stdout, "%s", line);
             continue;
         }
-        fprintf(stdout, TEST_TERM_COLOR_BRIGHT_BLUE "      " TEST_TERM_COLOR_RESET " %s", line);
+        fprintf(stdout, STCUNIT__TERM_COLOR_BRIGHT_BLUE "      " STCUNIT__TERM_COLOR_RESET " %s", line);
     }
     fclose(fp);
-
-    if (strlen(r->filename) && !TEST_REDIRECT_CHECK_KEEP_LOGS()) {
-        remove(r->filename);
-    }
-    *r->filename = '\0';
-    *r->unit_name = '\0';
-    *r->unit_suite = '\0';
 
     return 0;
 }
 
-static inline int TEST_REDIRECT_SAVE(struct TestRedirect *r, const char *filename) {
-    TEST_REDIRECT_OUTPUT_RESTORE(r);
-    FILE *outstream = fopen(filename, "w+");
-    if (!outstream) {
-        fprintf(stderr, "Unable to open output file: %s\n", filename);
-        TEST_REDIRECT_OUTPUT(r);
-        return -1;
-    }
-
-    FILE *fp = fopen(r->filename, "rb");
-    if (!fp) {
-        fprintf(stderr, "Unable to open log file: %s\n", r->filename);
-        fclose(outstream);
-        TEST_REDIRECT_OUTPUT(r);
-        return -1;
-    }
-
-    char line[0x1000] = {0};
-    while (fgets(line, sizeof(line), fp) != NULL) {
-        if (is_ansi_and_empty(line)) {
-            fprintf(outstream, "%s", line);
-            continue;
-        }
-        fprintf(outstream, "%s", line);
-    }
-
-    fclose(fp);
-    fclose(outstream);
-    TEST_REDIRECT_OUTPUT(r);
-    return 0;
+static inline struct stcunit__io_redirect stcunit__io_redirect_capture_start(const char *unit_name, const char *logdir, const char *logname) {
+    struct stcunit__io_redirect redirect;
+    stcunit__io_redirect_init(&redirect, unit_name, logdir, logname);
+    stcunit__io_redirect_output(&redirect);
+    return redirect;
 }
 
-#define TEST_THROW(ACTION) TEST_THROW_(ACTION, &TEST_LOCAL_REDIRECT)
+static inline int stcunit__io_redirect_capture_stop(struct stcunit__io_redirect *redirect) {
+    return stcunit__io_redirect_output_restore(redirect);
+}
 
-static inline int TEST_THROW_(const int action, struct TestRedirect *r) {
+static inline int stcunit__test_throw(const int action, struct stcunit__io_redirect *redirect) {
+    int do_backtrace = stcunit__options.backtrace;
     const char *color;
     const char *action_msg;
     switch (action) {
-        case TEST_T_PASS:
+        case STCUNIT__TEST_PASS:
+            do_backtrace = 0;
             action_msg = "PASSED";
-            color = TEST_TERM_COLOR_GREEN;
+            color = STCUNIT__TERM_COLOR_GREEN;
             break;
-        case TEST_T_FAIL:
+        case STCUNIT__TEST_FAIL:
             action_msg = "FAILED";
-            color = TEST_TERM_COLOR_RED;
+            color = STCUNIT__TERM_COLOR_RED;
             break;
-        case TEST_T_SKIP:
+        case STCUNIT__TEST_SKIP:
+            do_backtrace = 0;
             action_msg = "SKIPPED";
-            color = TEST_TERM_COLOR_YELLOW;
+            color = STCUNIT__TERM_COLOR_YELLOW;
             break;
-        case TEST_T_ERROR:
+        case STCUNIT__TEST_ERROR:
             action_msg = "ERROR";
-            color = TEST_TERM_COLOR_BOLD TEST_TERM_COLOR_RED;
+            color = STCUNIT__TERM_COLOR_RED;
             break;
         default:
             action_msg = "UNHANDLED ACTION";
-            color = TEST_TERM_COLOR_RED;
+            color = STCUNIT__TERM_COLOR_RED;
             break;
     }
-    if (TEST_SUITE_FIXTURES[TEST_FUNC_TEARDOWN]) {
-        TEST_SUITE_FIXTURES[TEST_FUNC_TEARDOWN]();
+
+    if (do_backtrace) {
+        stcunit__backtrace_show("EXCEPTION");
     }
-    TEST_REDIRECT_OUTPUT_RESTORE(r);
-    printf("%s%s\n" TEST_TERM_COLOR_RESET, color, action_msg);
-    TEST_REDIRECT_OUTPUT_DUMP(r);
+
+    stcunit__stopwatch_start(&STCUNIT__FIXTURE_TEARDOWN_SW);
+    TEST_SUITE_FIXTURE_RUN(STCUNIT__FIXTURE_FUNC_TEARDOWN, redirect);
+    stcunit__stopwatch_end(&STCUNIT__FIXTURE_TEARDOWN_SW);
+
+    stcunit__stopwatch_end(&STCUNIT__UNIT_SW);
+    double elapsed_unit = stcunit__stopwatch_elapsed(&STCUNIT__UNIT_SW);
+    double elapsed_fixture_setup = stcunit__stopwatch_elapsed(&STCUNIT__FIXTURE_SETUP_SW);
+    double elapsed_fixture_teardown = stcunit__stopwatch_elapsed(&STCUNIT__FIXTURE_TEARDOWN_SW);
+    double elapsed_total = elapsed_unit + elapsed_fixture_setup + elapsed_fixture_teardown;
+
+    stcunit__io_redirect_output_restore(redirect);
+    printf("%s%s%s (test: %0.2lfs; setup: %0.2lfs; teardown: %0.2lfs; total: %0.2lfs)\n" STCUNIT__TERM_COLOR_RESET, color,
+        action_msg, STCUNIT__TERM_COLOR_RESET, elapsed_unit, elapsed_fixture_setup, elapsed_fixture_teardown, elapsed_total);
+    stcunit__io_redirect_output_dump(redirect);
+
     return action;
 }
-
-#define TEST_THROW_ERROR(MESSAGE, ...) \
-    do { \
-        if (MESSAGE && strlen(MESSAGE)) { \
-            TEST_MSG(stderr, TEST_TERM_COLOR_BRIGHT_CYAN "EXCEPTION " TEST_TERM_COLOR_BOLD TEST_TERM_COLOR_BRIGHT_RED, \
-                "", MESSAGE, ##__VA_ARGS__); \
-        } \
-        return TEST_THROW(TEST_T_ERROR); \
-    } while (0)
-
-#define TEST_THROW_FAIL(MESSAGE, ...) \
-    do { \
-        if (MESSAGE && strlen(MESSAGE)) { \
-            TEST_MSG(stderr, TEST_TERM_COLOR_BRIGHT_CYAN "EXCEPTION " TEST_TERM_COLOR_RED, "", MESSAGE, \
-                ##__VA_ARGS__); \
-        } \
-        return TEST_THROW(TEST_T_FAIL); \
-    } while (0)
-
-#define TEST_THROW_SKIP(MESSAGE, ...) \
-    do { \
-        if (MESSAGE && strlen(MESSAGE)) { \
-            TEST_MSG(stderr, TEST_TERM_COLOR_BRIGHT_CYAN "REASON " TEST_TERM_COLOR_YELLOW, "", MESSAGE, \
-                ##__VA_ARGS__); \
-        } \
-        return TEST_THROW(TEST_T_SKIP); \
-    } while (0)
-
-#define TEST_STATS_UPDATE(RES) \
-    do { \
-        TEST_STATS_UPDATE_(TEST_LOCAL_STATS, (RES)); \
-    } while (0);
 
 /**
  * Return the length of a printf format specifier
@@ -805,7 +1076,7 @@ static inline int TEST_THROW_(const int action, struct TestRedirect *r) {
  * @param fmt pointer to an offset in a format string, starting at %
  * @return 0 = no format detected, 1 = unescaped %, >1 = length
  */
-static inline size_t get_format_length(const char *fmt) {
+static inline size_t stcunit__get_format_length(const char *fmt) {
     //A printf format string takes the form of:
     //  [ flags  ][ width  ][ .precision ][ length ][ specifier ]
     //  [ len: 1 ][ len: n ][ len:n      ][ len:n  ][ len:<=3  ]
@@ -878,7 +1149,7 @@ static inline size_t get_format_length(const char *fmt) {
     return pos - fmt;
 }
 
-static inline int TEST_VMSG(FILE *stream, const char *color, const char *prefix, const char *fmt, va_list ap) {
+static inline int stcunit__vmsg(FILE *stream, const char *color, const char *prefix, const char *fmt, va_list ap) {
     va_list ap_copy;
     va_copy(ap_copy, ap);
     char *output = NULL;
@@ -887,7 +1158,7 @@ static inline int TEST_VMSG(FILE *stream, const char *color, const char *prefix,
     char *fmt_corrected = NULL;
     const char *psign = fmt;
     while ((psign = strstr(psign, "%")) != NULL) {
-        const size_t invalid = get_format_length(psign);
+        const size_t invalid = stcunit__get_format_length(psign);
         // Find unescaped formatters, like errant percent signs (modulo in an assertion)
         if (invalid == 1) {
             fmt_invalid_count += invalid;
@@ -909,7 +1180,7 @@ static inline int TEST_VMSG(FILE *stream, const char *color, const char *prefix,
         }
         memcpy(fmt_corrected, fmt, fmt_orig_len + 1);
         psign = fmt_corrected;
-        while ((psign = strstr(psign, "%")) != NULL && get_format_length(psign) == 1) {
+        while ((psign = strstr(psign, "%")) != NULL && stcunit__get_format_length(psign) == 1) {
             char *next_char = (char *) psign + 1;
             if (*next_char == '%' || strpbrk(next_char, "")) {
                 continue;
@@ -936,40 +1207,40 @@ static inline int TEST_VMSG(FILE *stream, const char *color, const char *prefix,
     while ((token = strsep(&tokens, "\n")) != NULL) {
         if (strlen(token)) {
             fprintf(stream,
-                TEST_TERM_COLOR_BRIGHT_WHITE "%s" TEST_TERM_COLOR_RESET "%s%s%s\n" TEST_TERM_COLOR_RESET,
+                STCUNIT__TERM_COLOR_BRIGHT_WHITE "%s" STCUNIT__TERM_COLOR_RESET "%s%s%s\n" STCUNIT__TERM_COLOR_RESET,
                     prefix && strlen(prefix) ? " " : "",
                     prefix && strlen(prefix) ? prefix : "",
                     color ? color : " ",
                     token);
-            fprintf(stream, TEST_TERM_COLOR_RESET);
+            fprintf(stream, STCUNIT__TERM_COLOR_RESET);
         }
     }
     free(output);
     return output_len;
 }
 
-static inline int TEST_MSG(FILE *stream, const char *color, const char *prefix, const char *fmt, ...) {
+static inline int stcunit__msg(FILE *stream, const char *color, const char *prefix, const char *fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    const int len = TEST_VMSG(stream, color, prefix, fmt, ap);
+    const int len = stcunit__vmsg(stream, color, prefix, fmt, ap);
     va_end(ap);
     return len;
 }
 
 
-static inline void TEST_STATS_UPDATE_(int *stats, const int result) {
+static inline void stcunit__stats_update(int *stats, const int result) {
     switch (result) {
-        case TEST_T_FAIL:
-            stats[TEST_T_FAIL]++;
+        case STCUNIT__TEST_FAIL:
+            stats[STCUNIT__TEST_FAIL]++;
             break;
-        case TEST_T_ERROR:
-            stats[TEST_T_ERROR]++;
+        case STCUNIT__TEST_ERROR:
+            stats[STCUNIT__TEST_ERROR]++;
             break;
-        case TEST_T_PASS:
-            stats[TEST_T_PASS]++;
+        case STCUNIT__TEST_PASS:
+            stats[STCUNIT__TEST_PASS]++;
             break;
-        case TEST_T_SKIP:
-            stats[TEST_T_SKIP]++;
+        case STCUNIT__TEST_SKIP:
+            stats[STCUNIT__TEST_SKIP]++;
             break;
         default:
             fprintf(stderr, "invalid result\n");
@@ -977,47 +1248,36 @@ static inline void TEST_STATS_UPDATE_(int *stats, const int result) {
     }
 }
 
-#define TEST_STATS_SHOW() \
-    do { \
-        TEST_STATS_SHOW_(TEST_LOCAL_STATS, TEST_SUITE_NAME); \
-    } while (0);
-
-static inline void TEST_STATS_SHOW_(const int *stats, const char *name) {
+static inline void stcunit__stats_show(const int *stats, const char *name) {
     size_t total_tests = 0;
-    for (size_t i = 0; i < TEST_STATS_ARRAY_MAX; i++) {
+    for (size_t i = 0; i < STCUNIT__TEST_STATS_ARRAY_MAX; i++) {
         total_tests += stats[i];
     }
     printf("\n");
-    printf("%sREPORT%s %s%s%s\n\n", TEST_TERM_COLOR_BRIGHT_BLUE, TEST_TERM_COLOR_RESET, TEST_TERM_COLOR_BRIGHT_WHITE,
-           name, TEST_TERM_COLOR_RESET);
-    printf("%s%-6s%s... %-8zu\n", TEST_TERM_COLOR_BRIGHT_WHITE, "Tests", TEST_TERM_COLOR_RESET, total_tests);
-    printf("%s%-6s%s... %-8d\n", TEST_TERM_COLOR_GREEN, "Pass", TEST_TERM_COLOR_RESET, stats[TEST_T_PASS]);
-    printf("%s%-6s%s... %-8d\n", TEST_TERM_COLOR_RED, "Fail", TEST_TERM_COLOR_RESET, stats[TEST_T_FAIL]);
-    printf("%s%-6s%s... %-8d\n", TEST_TERM_COLOR_BOLD TEST_TERM_COLOR_BRIGHT_RED, "Error", TEST_TERM_COLOR_RESET,
-           stats[TEST_T_ERROR]);
-    printf("%s%-6s%s... %-8d\n", TEST_TERM_COLOR_YELLOW, "Skip", TEST_TERM_COLOR_RESET, stats[TEST_T_SKIP]);
+    printf("%sREPORT%s %s%s%s\n", STCUNIT__TERM_COLOR_BRIGHT_BLUE, STCUNIT__TERM_COLOR_RESET, STCUNIT__TERM_COLOR_BRIGHT_WHITE,
+           name, STCUNIT__TERM_COLOR_RESET);
+
+    const int passed = stats[STCUNIT__TEST_PASS];
+    const int failed = stats[STCUNIT__TEST_FAIL];
+    const int skipped = stats[STCUNIT__TEST_SKIP];
+    const int errored = stats[STCUNIT__TEST_ERROR];
+    fprintf(stdout, "Completed in %0.2lfs\n\n", stcunit__stopwatch_elapsed(&STCUNIT__SUITE_SW));
+    fprintf(stdout, "%d test%s passed, %d test%s failed, %d test%s errored, %d test%s skipped (%zu total)\n",
+        passed, passed != 1 ? "s" : "",
+        failed, failed != 1 ? "s" : "",
+        errored, errored != 1 ? "s" : "",
+        skipped, skipped != 1 ? "s" : "",
+        total_tests);
 }
 
-#define TEST_ARRAY_FREE(PTR, COUNT) \
-    do { \
-        for (size_t LOCAL_I = 0; LOCAL_I < (COUNT); LOCAL_I++) { \
-            free((PTR)[LOCAL_I]); \
-            (PTR)[LOCAL_I] = NULL; \
-        } \
-        free((PTR)); \
-        (PTR) = NULL; \
-    } while (0)
-
-#define TEST_FILE_ARRAY_CHUNK 1024
-
-static inline char **TEST_FILE_AS_ARRAY(const char *filename, size_t *lines_count) {
+static inline char **stcunit__file_as_array(const char *filename, size_t *lines_count) {
     FILE *fp = fopen(filename, "r");
     if (!fp) {
         return NULL;
     }
 
     size_t used = 0;
-    size_t alloc = TEST_FILE_ARRAY_CHUNK;
+    size_t alloc = STCUNIT__TEST_FILE_ARRAY_CHUNK;
     char **arr = calloc(alloc + 1, sizeof(*arr));
     if (!arr) {
         fclose(fp);
@@ -1054,7 +1314,6 @@ static inline char **TEST_FILE_AS_ARRAY(const char *filename, size_t *lines_coun
     return arr;
 }
 
-
 /**
  * Find a substring in a file
  *
@@ -1066,10 +1325,10 @@ static inline char **TEST_FILE_AS_ARRAY(const char *filename, size_t *lines_coun
  * @param result_lineno the line number where the pattern matched (zero-index)
  * @return 0 = not found, 1 = found, -1 = error
  */
-static inline int TEST_FILE_CONTAINS(const char *filename, const char *pattern, const ssize_t range_start,
+static inline int stcunit__file_contains(const char *filename, const char *pattern, const ssize_t range_start,
                                      const ssize_t range_end, char **result, size_t *result_lineno) {
     size_t line_count = 0;
-    char **lines = TEST_FILE_AS_ARRAY(filename, &line_count);
+    char **lines = stcunit__file_as_array(filename, &line_count);
     if (!lines) {
         return -1;
     }
@@ -1109,6 +1368,5 @@ not_found:
     TEST_ARRAY_FREE(lines, line_count);
     return 0;
 }
-
 
 #endif // STCUNIT_H
