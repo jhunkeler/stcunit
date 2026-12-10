@@ -51,7 +51,7 @@ jobs:
 
       - name: Run showcase (coverage)
         run: |
-          move build cov_base
+          mv build cov_base
           set +e
           export STCUNIT_VERBOSE=1
           ./cov_base/stcunit_showcase_coverage
