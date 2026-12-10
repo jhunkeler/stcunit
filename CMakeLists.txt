@@ -24,7 +24,6 @@ if(ALWAYS_VERBOSE)
 endif()
 
 if(WITH_COVERAGE)
-    set(CMAKE_C_FLAGS "")
     add_executable(stcunit_showcase_coverage stcunit.h showcase.c)
     target_compile_options(stcunit_showcase_coverage PRIVATE -g -O0 --coverage -U_FORTIFY_SOURCE)
     target_link_options(stcunit_showcase_coverage PRIVATE --coverage)

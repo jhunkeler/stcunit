@@ -42,6 +42,7 @@
     STCUNIT__INTERNAL_VERSION_PATCH
 #define STCUNIT__INTERNAL_PATH_MAX 4096
 #define STCUNIT__INTERNAL_SYMBOL_PREFIX "stcunit__"
+#define STCUNIT__INTERNAL_SYMBOL_TEST_PREFIX "test__"
 #define STCUNIT__TEST_SUITE_NAME_MAX 255
 #define STCUNIT__TEST_FILE_ARRAY_CHUNK 1024
 
@@ -332,7 +333,8 @@ struct stcunit_stopwatch {
         struct stcunit__io_redirect TEST_LOCAL_REDIRECT = {0}; \
         struct stcunit__io_redirect TEST_USER_REDIRECT = {0}; \
         char TEST_LOCAL_UNIT_NAME_REPR[sizeof(TEST_LOCAL_REDIRECT.unit_name)] = {0}; \
-        snprintf(TEST_LOCAL_UNIT_NAME_REPR, sizeof(TEST_LOCAL_UNIT_NAME_REPR), "%s", strstr(__func__, "test__") + strlen("test__")); \
+        snprintf(TEST_LOCAL_UNIT_NAME_REPR, sizeof(TEST_LOCAL_UNIT_NAME_REPR), "%s", \
+            strstr(__func__, STCUNIT__INTERNAL_SYMBOL_TEST_PREFIX) + strlen(STCUNIT__INTERNAL_SYMBOL_TEST_PREFIX)); \
         if (!strlen(TEST_LOCAL_UNIT_NAME_REPR)) { \
             fprintf(stderr, "\nERROR: TEST_UNIT([name]) cannot be empty\n"); \
             exit(EXIT_FAILURE); \
@@ -463,6 +465,11 @@ static inline void stcunit__backtrace_show(const char *what) {
 
     FILE *stream = stderr;
     for (int i = 0; i < count; i++) {
+        if (strstr(symbols[i], "libc") ||
+            strstr(symbols[i], "libsystem") ||
+            strstr(symbols[i], "libSystem")) {
+            continue;
+        }
         fprintf(stream, "  %s\n", symbols[i]);
     }
     fprintf(stream, "\n");

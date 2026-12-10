@@ -21,19 +21,26 @@ jobs:
         with:
           python-version: '3.14'
 
+      - name: Install libbacktrace
+        run: |
+          sudo apt update
+          sudo apt install -y libbacktrace-dev
+
       - name: Install gcovr
-        run:
+        run: |
           python3 -m pip install gcovr
 
       - name: Build showcase
         run: |
           mkdir -p build
           cd build
-          cmake .. -DCMAKE_BUILD_TYPE=Debug \
+          cmake .. \
+              -DCMAKE_BUILD_TYPE=Debug \
+              -DCMAKE_C_FLAGS="-g -O0" \
               -DWITH_COVERAGE=YES \
               -DWITH_FORTIFY_SOURCE=NO \
               -DWITH_ASAN=YES
-          make
+          make VERBOSE=1 clean all
 
       - name: Run showcase
         run: |
@@ -55,10 +62,14 @@ jobs:
       - name: Build (BT_EXECINFO)
         run: |
           cd build
-          cmake .. -DCMAKE_C_FLAGS="-DSTCUNIT_USE_BT_EXECINFO" \
+          cmake .. \
+              -DCMAKE_BUILD_TYPE=Debug \
+              -DCMAKE_C_FLAGS="-g -O0 -DSTCUNIT__USE_BT_EXECINFO" \
+              -DWITH_COVERAGE=YES \
+              -DWITH_FORTIFY_SOURCE=NO \
               -DWITH_COVERAGE=YES \
               -DWITH_FORTIFY_SOURCE_LEVEL=0
-          make
+          make VERBOSE=1 clean all
 
       - name: Run (coverage - BT_EXECINFO)
         run: |
@@ -73,10 +84,14 @@ jobs:
       - name: Build (BT_LIBBACKTRACE)
         run: |
           cd build
-          cmake .. -DCMAKE_C_FLAGS="-DSTCUNIT_USE_BT_LIBBACKTRACE" \
+          cmake .. \
+              -DCMAKE_BUILD_TYPE=Debug \
+              -DCMAKE_C_FLAGS="-g -O0 -DSTCUNIT__USE_BT_LIBBACKTRACE" \
               -DCMAKE_EXE_LINKER_FLAGS="-lbacktrace" \
+              -DWITH_COVERAGE=YES \
+              -DWITH_FORTIFY_SOURCE=NO \
               -DWITH_COVERAGE=YES
-          make
+          make VERBOSE=1 clean all
 
       - name: Run (coverage - BT_LIBBACKTRACE)
         run: |
