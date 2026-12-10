@@ -36,11 +36,10 @@ jobs:
           cd build
           cmake .. \
               -DCMAKE_BUILD_TYPE=Debug \
-              -DCMAKE_C_FLAGS="-g -O0" \
               -DWITH_COVERAGE=YES \
               -DWITH_FORTIFY_SOURCE=NO \
               -DWITH_ASAN=YES
-          make VERBOSE=1 clean all
+          make VERBOSE=1
 
       - name: Run showcase
         run: |
@@ -52,60 +51,65 @@ jobs:
 
       - name: Run showcase (coverage)
         run: |
+          move build cov_base
           set +e
           export STCUNIT_VERBOSE=1
-          ./build/stcunit_showcase_coverage
+          ./cov_base/stcunit_showcase_coverage
           if (( $? > 1 )); then
               false
           fi
 
       - name: Build (BT_EXECINFO)
         run: |
+          mkdir -p build
           cd build
           cmake .. \
               -DCMAKE_BUILD_TYPE=Debug \
-              -DCMAKE_C_FLAGS="-g -O0 -DSTCUNIT__USE_BT_EXECINFO" \
               -DWITH_COVERAGE=YES \
+              -DWITH_BT_EXECINFO=YES \
+              -DWITH_BT_LIBBACKTRACE=NO \
               -DWITH_FORTIFY_SOURCE=NO \
-              -DWITH_COVERAGE=YES \
               -DWITH_FORTIFY_SOURCE_LEVEL=0
-          make VERBOSE=1 clean all
+          make VERBOSE=1
 
       - name: Run (coverage - BT_EXECINFO)
         run: |
+          mv build cov_execinfo 
           set +e
           export STCUNIT_VERBOSE=1
           export STCUNIT_BACKTRACE=1
-          ./build/stcunit_showcase_coverage
+          ./cov_execinfo/stcunit_showcase_coverage
           if (( $? > 1 )); then
               false
           fi
 
       - name: Build (BT_LIBBACKTRACE)
         run: |
+          mkdir -p build
           cd build
           cmake .. \
               -DCMAKE_BUILD_TYPE=Debug \
-              -DCMAKE_C_FLAGS="-g -O0 -DSTCUNIT__USE_BT_LIBBACKTRACE" \
-              -DCMAKE_EXE_LINKER_FLAGS="-lbacktrace" \
               -DWITH_COVERAGE=YES \
+              -DWITH_BT_EXECINFO=NO \
+              -DWITH_BT_LIBBACKTRACE=YES \
               -DWITH_FORTIFY_SOURCE=NO \
               -DWITH_COVERAGE=YES
-          make VERBOSE=1 clean all
+          make VERBOSE=1
 
       - name: Run (coverage - BT_LIBBACKTRACE)
         run: |
+          mv build cov_libbacktrace
           set +e
           export STCUNIT_VERBOSE=1
           export STCUNIT_BACKTRACE=1
-          ./build/stcunit_showcase_coverage
+          ./cov_libbacktrace/stcunit_showcase_coverage
           if (( $? > 1 )); then
               false
           fi
 
       - name: Generate coverage report
         run: |
-          gcovr -r . --exclude build \
+          gcovr -r . \
               --cobertura coverage.xml \
               --cobertura-pretty \
               --html-single-page \

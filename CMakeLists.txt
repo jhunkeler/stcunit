@@ -14,13 +14,23 @@ set(CACHE{WITH_FORTIFY_SOURCE_LEVEL}
         CACHE
         VALUE 3
 )
+option(WITH_ASAN "Enable Address Sanitizer" OFF)
+option(WITH_BT_EXECINFO "Use libc backtrace" OFF)
+option(WITH_BT_LIBBACKTRACE "Use libbacktrace" OFF)
 
-option(WITH_ASAN "Enable Address Sanitizer")
-
-add_compile_options(-Wall -Wextra -pedantic -fvisibility=hidden)
+add_compile_options(-Wall -Wextra -pedantic)
 
 if(ALWAYS_VERBOSE)
     add_compile_definitions(STCUNIT_DEBUG=1)
+endif()
+
+if(WITH_BT_EXECINFO)
+    add_compile_definitions(STCUNIT__USE_BT_EXECINFO)
+endif()
+
+if(WITH_BT_LIBBACKTRACE)
+    add_compile_definitions(STCUNIT__USE_BT_LIBBACKTRACE)
+    link_libraries(backtrace)
 endif()
 
 if(WITH_COVERAGE)
