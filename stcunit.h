@@ -469,12 +469,12 @@ static inline void stcunit__backtrace_show(const char *what) {
     free(symbols);
 }
 #elif defined(STCUNIT__USE_BT_LIBBACKTRACE)
-static void stcunit__backtrace_error(void *data, const char *message, int errnum) {
+static inline void stcunit__backtrace_error(void *data, const char *message, int errnum) {
     FILE *stream = data;
     fprintf(stream, "libbacktrace: %s (error %d)\n", message, errnum);
 }
 
-static int stcunit__backtrace_frame(void *data, uintptr_t pc, const char *filename, int line, const char *function) {
+static inline int stcunit__backtrace_frame(void *data, uintptr_t pc, const char *filename, int line, const char *function) {
     if (!stcunit__is_verbose() && function) {
         if (strncmp(function, STCUNIT__INTERNAL_SYMBOL_PREFIX, strlen(STCUNIT__INTERNAL_SYMBOL_PREFIX)) == 0) {
             return 0;
