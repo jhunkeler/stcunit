@@ -45,23 +45,24 @@ jobs:
         run: |
           set +e
           ./build/stcunit_showcase
-          if (( $? > 1 )); then
+          retval=$?
+          if (( retval > 1 )); then
               false
           fi
 
       - name: Run showcase (coverage)
         run: |
-          mv build cov_base
           set +e
           export STCUNIT_VERBOSE=1
-          ./cov_base/stcunit_showcase_coverage
-          if (( $? > 1 )); then
+          ./build/stcunit_showcase_coverage
+          retval=$?
+          gcovr --json cov_base.json
+          if (( retval > 1 )); then
               false
           fi
 
       - name: Build (BT_EXECINFO)
         run: |
-          mkdir -p build
           cd build
           cmake .. \
               -DCMAKE_BUILD_TYPE=Debug \
@@ -74,18 +75,18 @@ jobs:
 
       - name: Run (coverage - BT_EXECINFO)
         run: |
-          mv build cov_execinfo 
           set +e
           export STCUNIT_VERBOSE=1
           export STCUNIT_BACKTRACE=1
-          ./cov_execinfo/stcunit_showcase_coverage
-          if (( $? > 1 )); then
+          ./build/stcunit_showcase_coverage
+          retval=$?
+          gcovr --json cov_execinfo.json
+          if (( retval > 1 )); then
               false
           fi
 
       - name: Build (BT_LIBBACKTRACE)
         run: |
-          mkdir -p build
           cd build
           cmake .. \
               -DCMAKE_BUILD_TYPE=Debug \
@@ -98,18 +99,23 @@ jobs:
 
       - name: Run (coverage - BT_LIBBACKTRACE)
         run: |
-          mv build cov_libbacktrace
           set +e
           export STCUNIT_VERBOSE=1
           export STCUNIT_BACKTRACE=1
-          ./cov_libbacktrace/stcunit_showcase_coverage
-          if (( $? > 1 )); then
+          ./build/stcunit_showcase_coverage
+          retval=$?
+          gcovr --json cov_libbacktrace.json
+          if (( retval > 1 )); then
               false
           fi
 
       - name: Generate coverage report
         run: |
-          gcovr -r . \
+          gcovr \
+              --add-tracefile cov_base.json \
+              --add-tracefile cov_execinfo.json \
+              --add-tracefile cov_libbacktrace.json \
+              --merge-mode-functions=separate \
               --cobertura coverage.xml \
               --cobertura-pretty \
               --html-single-page \
@@ -126,4 +132,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: coverage.html
+          archive: false
+
+      - name: Upload coverage XML result
+        uses: actions/upload-artifact@v7
+        with:
+          path: coverage.xml
           archive: false
