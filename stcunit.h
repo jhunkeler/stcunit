@@ -466,6 +466,7 @@ static inline void stcunit__backtrace_show(const char *what) {
         fprintf(stream, "  %s\n", symbols[i]);
     }
     fprintf(stream, "\n");
+    free(symbols);
 }
 #elif defined(STCUNIT__USE_BT_LIBBACKTRACE)
 static void stcunit__backtrace_error(void *data, const char *message, int errnum) {
