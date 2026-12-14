@@ -375,7 +375,11 @@ Prints bytes to stdout in a traditional hexdump format.
 ### Signature
 
 ```c
-void TEST_HEXDUMP(stream, s, maxlen);
+TEST_HEXDUMP(stream, s, maxlen);
+
+FILE *stream;         // Pointer to open FILE stream
+const void *s;        // Pointer to data
+const size_t maxlen;  // Read up to maxlen bytes
 ```
 
 ### Example
@@ -425,7 +429,11 @@ in `lines_count`.
 ### Signature
 
 ```c
-static inline char **TEST_FILE_AS_ARRAY(const char *filename, size_t *lines_count);
+TEST_FILE_AS_ARRAY(FILENAME, LINES_COUNT)
+
+const char *FILENAME;  // Path to file
+size_t *LINES_COUNT;   // Pointer to write total number of lines read
+// Returns an array (char **), or NULL on error
 ```
 
 ### Example
@@ -490,7 +498,15 @@ TEST_UNIT(file_as_array) {
 ## Signature
 
 ```c
-static inline int TEST_FILE_CONTAINS(const char *filename, const char *pattern, const ssize_t range_start, const ssize_t range_end, char **result, size_t *result_lineno) {
+TEST_FILE_CONTAINS(FILENAME, PATTERN, RANGE_START, RANGE_END, RESULT, RESULT_LINENO)
+
+const char *FILENAME; // Path to file
+const char *PATTERN;  // Substring to match
+ssize_t RANGE_START;  // Start reading at line
+ssize_t RANGE_END;    // End reading at line
+char **RESULT;        // Pointer to write result, if any (must be freed)
+size_t RESULT_LINENO; // Line number of match, if any
+// Returns type (int) 0, or -1 on error
 ```
 
 ## Example
