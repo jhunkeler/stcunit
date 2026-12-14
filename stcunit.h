@@ -411,7 +411,7 @@ struct stcunit_stopwatch {
 #define TEST_VERBOSE() stcunit__is_verbose()
 #define TEST_FILE_AS_ARRAY(FILENAME, LINES_COUNT) stcunit__file_as_array((FILENAME), (LINES_COUNT))
 #define TEST_FILE_CONTAINS(FILENAME, PATTERN, RANGE_START, RANGE_END, RESULT, RESULT_LINENO) \
-    stcunit__file_contains((FILENAME), (PATTERN), (RANGE_START), (RANGE_END), (RESULT), (RESULT_LINENO)
+    stcunit__file_contains((FILENAME), (PATTERN), (RANGE_START), (RANGE_END), (RESULT), (RESULT_LINENO))
 
 /**
  * Internal API
