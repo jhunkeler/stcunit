@@ -103,6 +103,7 @@ TEST_ASSERT(result == expected, "expected %d, got %d", expected, result);
 ```
 ASSERT FAILED: count == expected
 REASON: expected 5, got 6
+LOCATION: /path/to/test_mysuite.c:10
 ```
 
 # Test Status Handling
@@ -271,6 +272,8 @@ TEST_UNIT(multiple_asserts_checkpoint) {
        CHECKPOINT #0: testing closely related variables
        ASSERT FAILED: 'b' == 'z'
        REASON: should be 'b'
+       LOCATION: /path/to/test_math_operations.c:10
+
        EXCEPTION: cannot continue to next step
 
 REPORT Math_Operations
@@ -346,6 +349,8 @@ And if a failure is forced by commenting out `printf("Yes.");` in `a_print_only_
        CHECKPOINT #0: Line count test
        ASSERT FAILED: line_count == expected_lines
        REASON: expected 2 lines, got 1
+       LOCATION: /path/to/test_mysuite.c:10
+
        MARK:  debug output
        line 1:
        00000000  44 69 64 20 69 74 20 77  6f 72 6b 3f 0a 00        Did it work?..
