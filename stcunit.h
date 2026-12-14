@@ -176,6 +176,8 @@ struct stcunit_stopwatch {
         if (MESSAGE && strlen(MESSAGE)) { \
             stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "EXCEPTION: " STCUNIT__TERM_COLOR_RESET, \
                 "", STCUNIT__TERM_COLOR_RESET MESSAGE, ##__VA_ARGS__); \
+            stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "LOCATION: ", "", STCUNIT__TERM_COLOR_RESET "%s:%d", __FILE__, __LINE__); \
+            fprintf(stderr, "\n"); \
         } \
         return TEST_THROW(STCUNIT__TEST_ERROR); \
     } while (0)
@@ -185,6 +187,8 @@ struct stcunit_stopwatch {
         if (MESSAGE && strlen(MESSAGE)) { \
             stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "EXCEPTION: " STCUNIT__TERM_COLOR_RESET, "", MESSAGE, \
                 ##__VA_ARGS__); \
+            stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "LOCATION: ", "", STCUNIT__TERM_COLOR_RESET "%s:%d", __FILE__, __LINE__); \
+            fprintf(stderr, "\n"); \
         } \
         return TEST_THROW(STCUNIT__TEST_FAIL); \
     } while (0)
@@ -194,6 +198,8 @@ struct stcunit_stopwatch {
         if (MESSAGE && strlen(MESSAGE)) { \
             stcunit__msg(stderr, STCUNIT__TERM_COLOR_BRIGHT_CYAN "REASON: " STCUNIT__TERM_COLOR_YELLOW, "", MESSAGE, \
                 ##__VA_ARGS__); \
+            stcunit__msg(stderr, STCUNIT__TERM_COLOR_BRIGHT_CYAN "LOCATION: ", "", STCUNIT__TERM_COLOR_RESET "%s:%d", __FILE__, __LINE__); \
+            fprintf(stderr, "\n"); \
         } \
         return TEST_THROW(STCUNIT__TEST_SKIP); \
     } while (0)
@@ -286,6 +292,7 @@ struct stcunit_stopwatch {
             if (STCUNIT__TEST_SUITE_FIXTURES[FIXTURE]()) { \
                 fprintf(stderr, STCUNIT__TERM_COLOR_RED "FIXTURE EXCEPTION: " STCUNIT__TERM_COLOR_RESET \
                     "fixture[%d] returned non-zero\n", (FIXTURE)); \
+                fprintf(stderr, STCUNIT__TERM_COLOR_RED "LOCATION: %s:%d\n\n", __FILE__, __LINE__ ); \
                 stcunit__backtrace_show("TEST DEFINITION"); \
                 stcunit__io_redirect_output_restore((REDIRECT)); \
                 stcunit__io_redirect_output_dump((REDIRECT)); \
@@ -382,6 +389,8 @@ struct stcunit_stopwatch {
         if (!(COND)) { \
             stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "ASSERT FAILED: ", "", STCUNIT__TERM_COLOR_RESET #COND STCUNIT__TERM_COLOR_RESET, ##__VA_ARGS__); \
             stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "REASON: ", "", STCUNIT__TERM_COLOR_RESET REASON STCUNIT__TERM_COLOR_RESET, ##__VA_ARGS__); \
+            stcunit__msg(stderr, STCUNIT__TERM_COLOR_RED "LOCATION: ", "", STCUNIT__TERM_COLOR_RESET "%s:%d", __FILE__, __LINE__); \
+            fprintf(stderr, "\n"); \
             TEST_LOCAL_ERROR_COUNT++; \
             stcunit__backtrace_show("ASSERTION"); \
         } \
