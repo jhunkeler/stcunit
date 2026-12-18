@@ -376,8 +376,9 @@ struct stcunit_stopwatch {
 
 #define TEST_MARK(DESC, ...) \
     do { \
-        printf(STCUNIT__TERM_COLOR_BRIGHT_CYAN "MARK: " STCUNIT__TERM_COLOR_RESET " %s\n" STCUNIT__TERM_COLOR_RESET, \
-            DESC, ##__VA_ARGS__); \
+        printf(STCUNIT__TERM_COLOR_BRIGHT_CYAN "MARK: " STCUNIT__TERM_COLOR_RESET); \
+        printf((DESC), ##__VA_ARGS__); \
+        printf("%s\n", STCUNIT__TERM_COLOR_RESET); \
     } while (0)
 
 #define TEST_ASSERT(COND, REASON, ...) \
