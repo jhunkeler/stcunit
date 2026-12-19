@@ -4,25 +4,30 @@
 #include "stcunit.h"
 
 TEST_UNIT(pass) {
+    TEST_MARK("Will pass");
     TEST_RETURN
 }
 
 TEST_UNIT(fail) {
+    TEST_MARK("Will fail");
     TEST_THROW_FAIL("a failure message");
     TEST_RETURN
 }
 
 TEST_UNIT(error) {
+    TEST_MARK("Will error");
     TEST_THROW_ERROR("an error message");
     TEST_RETURN
 }
 
 TEST_UNIT(skip) {
+    TEST_MARK("Will skip");
     TEST_THROW_SKIP("the test was skipped");
     TEST_RETURN
 }
 
 TEST_UNIT(assert) {
+    TEST_MARK("Will assert, and fail");
     TEST_ASSERT(0 == 1, "expected 0, but got not-zero!");
     TEST_RETURN
 }
@@ -30,11 +35,13 @@ TEST_UNIT(assert) {
 TEST_UNIT(assert_with_formatting) {
     const int value = 1;
     const int expected = 0;
+    TEST_MARK("Will assert, and fail (%d, %d)", value, expected);
     TEST_ASSERT(value == expected, "expected %d, but got %d!", expected, value);
     TEST_RETURN
 }
 
 TEST_UNIT(checkpoint) {
+    TEST_MARK("Will test checkpoint, and fail");
     TEST_ASSERT(0.0 == 0.1, "should be zero");
     TEST_CHECKPOINT("any failures here?");
     TEST_ASSERT(0 == 0, "expected zero");
@@ -54,10 +61,12 @@ TEST_UNIT(checkpoint) {
 TEST_UNIT(redirect_capture_output_start_stop) {
     const char *filename = "save.txt";
 
+    TEST_MARK("Will capture a string");
     TEST_CAPTURE_OUTPUT_START(filename);
     printf("test string\n");
     TEST_CAPTURE_OUTPUT_STOP();
 
+    TEST_MARK("Will verify the string, and pass");
     struct stat st;
     TEST_ASSERT(stat(filename, &st) == 0, "%s should exist", filename);
     TEST_ASSERT(st.st_size != 0, "%s should not be empty");
@@ -70,6 +79,7 @@ TEST_UNIT(redirect_capture_output_start_stop) {
 }
 
 TEST_UNIT(is_ansi_and_empty) {
+    TEST_MARK("Will test empty and non-empty ANSI strings, and pass");
     const char *ansi_only = STCUNIT__TERM_COLOR_RESET STCUNIT__TERM_COLOR_WHITE "" STCUNIT__TERM_COLOR_RESET;
     const char *ansi_hello = STCUNIT__TERM_COLOR_RESET STCUNIT__TERM_COLOR_WHITE "Hello" STCUNIT__TERM_COLOR_RESET;
     TEST_ASSERT(stcunit__is_ansi_and_empty(ansi_only) == true, "should be ansi and empty");
@@ -78,18 +88,20 @@ TEST_UNIT(is_ansi_and_empty) {
 }
 
 TEST_UNIT(strlen_sans_ansi_codes) {
-    TEST_MARK("standard");
+    TEST_MARK("Will get length of string without standard ANSI escape sequences");
     const char *ansi_only = STCUNIT__TERM_COLOR_RESET STCUNIT__TERM_COLOR_WHITE "" STCUNIT__TERM_COLOR_RESET;
     const char *ansi_hello = STCUNIT__TERM_COLOR_RESET STCUNIT__TERM_COLOR_WHITE "Hello" STCUNIT__TERM_COLOR_RESET;
     TEST_ASSERT(stcunit__strlen_sans_ansi_codes(ansi_only) == 0, "should be zero");
     TEST_ASSERT(stcunit__strlen_sans_ansi_codes(ansi_hello) == 5, "should not be zero");
-    TEST_MARK("extended");
+
+    TEST_MARK("Will get length of string without extended ANSI escape sequences");
     const char *ansi_extended = STCUNIT__TERM_COLOR_RESET "\x1b[38;5;230m" "A little yellow." STCUNIT__TERM_COLOR_RESET;
     TEST_ASSERT(stcunit__strlen_sans_ansi_codes(ansi_extended) == 16, "should not be zero");
     TEST_RETURN
 }
 
 TEST_UNIT(file_as_array) {
+    TEST_MARK("Will read a file as an array of strings, and pass");
     const char *filename = "file_as_array.txt";
     char *words = strdup("The quick brown fox jumps over the lazy dog.");
     char *words_orig = words;
@@ -131,6 +143,7 @@ TEST_UNIT(file_as_array) {
 }
 
 TEST_UNIT(file_contains) {
+    TEST_MARK("Will examine the contents of a file, pass");
     const char *filename = "file_contains.txt";
     FILE *fp = fopen(filename, "w+");
     if (!fp) {
@@ -170,6 +183,7 @@ TEST_UNIT(file_contains) {
 }
 
 TEST_UNIT(get_format_length) {
+    TEST_MARK("Will get the length of a %% format string.");
     const struct {
         const char *format_str;
         const char *expected_end;
@@ -209,6 +223,7 @@ TEST_UNIT(get_format_length) {
 }
 
 TEST_UNIT(hexdump) {
+    TEST_MARK("Will produce a hexdump of a packed struct, examine the output, and pass");
     const struct __attribute__((packed)) Data {
         char c;
         const char c_note_padding[7];
