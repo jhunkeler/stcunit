@@ -323,17 +323,21 @@ TEST_UNIT(hexdump) {
     TEST_RETURN
 }
 
-TEST_UNIT(sleep) {
-    TEST_RETURN
+static void short_delay(void) {
+    const struct timespec delay = {.tv_sec = 0, .tv_nsec = random() % 1000000000L / 10L};
+    printf("Sleeping for %0.2fms\n", (double) (delay.tv_sec + delay.tv_nsec) / 1e6);
+    nanosleep(&delay, NULL);
 }
 
-int setup(void) {
+static int setup(void) {
     puts("Inside setup");
+    short_delay();
     return 0;
 }
 
-int teardown(void) {
+static int teardown(void) {
     puts("Inside teardown");
+    short_delay();
     return 0;
 }
 
@@ -362,7 +366,6 @@ TEST_SUITE("Showcase") {
         TEST_UNIT_REPR(strlen_sans_ansi_codes),
         TEST_UNIT_REPR(get_format_length),
         TEST_UNIT_REPR(hexdump),
-        TEST_UNIT_REPR(sleep),
     };
     TEST_SUITE_RUN(tests)
     TEST_SUITE_RETURN
