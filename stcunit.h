@@ -1030,6 +1030,8 @@ static inline int stcunit__io_redirect_capture_stop(struct stcunit__io_redirect 
 }
 
 static inline int stcunit__test_throw(const int action, struct stcunit__io_redirect *redirect) {
+    stcunit__stopwatch_end(&STCUNIT__UNIT_SW);
+
     int do_backtrace = stcunit__options.backtrace;
     const char *color;
     const char *action_msg;
@@ -1066,7 +1068,6 @@ static inline int stcunit__test_throw(const int action, struct stcunit__io_redir
     TEST_SUITE_FIXTURE_RUN(STCUNIT__FIXTURE_FUNC_TEARDOWN, redirect);
     stcunit__stopwatch_end(&STCUNIT__FIXTURE_TEARDOWN_SW);
 
-    stcunit__stopwatch_end(&STCUNIT__UNIT_SW);
     double elapsed_unit = stcunit__stopwatch_elapsed(&STCUNIT__UNIT_SW);
     double elapsed_fixture_setup = stcunit__stopwatch_elapsed(&STCUNIT__FIXTURE_SETUP_SW);
     double elapsed_fixture_teardown = stcunit__stopwatch_elapsed(&STCUNIT__FIXTURE_TEARDOWN_SW);
